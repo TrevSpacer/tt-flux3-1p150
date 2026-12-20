@@ -2,6 +2,8 @@
 
 **Created by [TrevSpacer](https://github.com/TrevSpacer)** · Licensed under [Apache-2.0](LICENSE) · Target Hardware: **1× Tenstorrent Blackhole P150 (`MeshShape(1, 1)`)**
 
+**Live Links:** [GitHub Release `v1.0.0`](https://github.com/TrevSpacer/tt-flux3-1p150/releases/tag/v1.0.0) · [Hugging Face (`tt-model-catalog`)](https://huggingface.co/TrevSpacer/flux-3-image-klein_p150x1) · [`tt-metal` Show & Tell (#70654)](https://github.com/tenstorrent/tt-metal/discussions/70654) · [`tt-awesome` PR (#335)](https://github.com/tenstorrent/tt-awesome/pull/335) · [Upstream `tt-metal` Fix (#70656)](https://github.com/tenstorrent/tt-metal/pull/70656) · [Full Publication Record](docs/PUBLICATIONS.md)
+
 Run **all 6 FLUX 3 Image Klein models simultaneously resident on a single Blackhole P150 card** (`~19.8 GiB` allocated, **`~12.4 GiB` DRAM free**, zero CPU transformer compute at runtime, zero edits to upstream `tt_dit` or the `ttnn` wheel):
 
 - **`3.8–4.0 s`** at `1024×1024` (1K, 16-step `ultra`)
@@ -64,7 +66,7 @@ Run **all 6 FLUX 3 Image Klein models simultaneously resident on a single Blackh
 4. **32-Layer On-Card Qwen3-VL-4B Text Encoder** (`50–58 ms`, `0.999990` PCC) keeping outlier `layers[4..7].down_proj` in BF16 and RMSNorm in FP32 accumulation.
 5. **Exact FLUX 3 RoPE & Schedule Parity**: `FLUX3_IMAGE_ROPE_SCALE = 0.5`, axis-3 reference IDs (`l = -(1 + idx)`), and constant `FLUX3_SHIFT = 6.93`.
 
-See [`docs/ENGINEERING_NOTES.md`](docs/ENGINEERING_NOTES.md) for the full engineering record and measured rejected alternatives.
+See [`docs/ENGINEERING_NOTES.md`](docs/ENGINEERING_NOTES.md) for the full engineering record and measured rejected alternatives, [`docs/PROMPT_AND_MULTIREFERENCE_TEMPLATE.md`](docs/PROMPT_AND_MULTIREFERENCE_TEMPLATE.md) for FLUX 3 prompting & multi-reference templates, and [`docs/PUBLICATIONS.md`](docs/PUBLICATIONS.md) for all GitHub, Hugging Face, and upstream Tenstorrent links.
 
 ---
 

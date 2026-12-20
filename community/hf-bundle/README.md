@@ -16,7 +16,7 @@ base_model:
 
 # TrevSpacer/flux-3-image-klein_p150x1
 
-**Author:** [TrevSpacer](https://github.com/TrevSpacer) · **Source Repo:** [TrevSpacer/tt-flux3-1p150](https://github.com/TrevSpacer/tt-flux3-1p150)
+**Author:** [TrevSpacer](https://github.com/TrevSpacer) · **Source Repo:** [TrevSpacer/tt-flux3-1p150](https://github.com/TrevSpacer/tt-flux3-1p150) · **Release:** [`v1.0.0`](https://github.com/TrevSpacer/tt-flux3-1p150/releases/tag/v1.0.0) · **Discussion:** [`tt-metal` #70654](https://github.com/tenstorrent/tt-metal/discussions/70654)
 
 Single-card **Tenstorrent Blackhole P150** (`MeshShape(1, 1)`) runtime bundle for **Black Forest Labs FLUX 3 Image Klein** (plus optional on-card **Qwen3.5 9B PUP** prompt upsampler).
 

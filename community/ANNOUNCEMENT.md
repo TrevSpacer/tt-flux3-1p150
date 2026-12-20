@@ -11,6 +11,8 @@
 Hi everyone — I built and open-sourced a single-card **Blackhole P150 (`MeshShape(1, 1)`)** runtime for **FLUX 3 Image Klein** so anyone with a single P150 can run T2I, multi-reference I2I (up to 10 refs), and on-card 9B PUP prompt upsampling with zero CPU transformer compute and zero edits to `tt_dit`.
 
 **Repo (Apache-2.0):** https://github.com/TrevSpacer/tt-flux3-1p150  
+**Release:** https://github.com/TrevSpacer/tt-flux3-1p150/releases/tag/v1.0.0  
+**Hugging Face (`tt-model-catalog`):** https://huggingface.co/TrevSpacer/flux-3-image-klein_p150x1  
 **Author:** TrevSpacer
 
 ### Highlights (silicon-verified on 1× Blackhole P150, `ttnn 0.81.1`)
@@ -40,4 +42,6 @@ Just open-sourced **tt-flux3-1p150** (Apache-2.0) — full 6-model **FLUX 3 Imag
 - **2048×1120 + 3 custom refs:** `14.5 s` · verified up to **3072×2048**
 - Includes 4 custom Full-FP32 Blackhole C++ `generic_op` kernels, 518 ms / 56 dB VAE, on-card Qwen3-VL-4B text encoder, optional on-card 9B PUP upsampler, HTTP API, and ComfyUI nodes + workflows.
 
-Repo: https://github.com/TrevSpacer/tt-flux3-1p150 (by TrevSpacer)
+GitHub (by TrevSpacer): https://github.com/TrevSpacer/tt-flux3-1p150
+Hugging Face (`tt-model-catalog`): https://huggingface.co/TrevSpacer/flux-3-image-klein_p150x1
+`tt-metal` Show & Tell: https://github.com/tenstorrent/tt-metal/discussions/70654
