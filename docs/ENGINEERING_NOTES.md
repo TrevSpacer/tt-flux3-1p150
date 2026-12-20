@@ -1,0 +1,39 @@
+# Engineering Notes — Single Blackhole P150 FLUX 3 Optimization Record
+
+**Author:** [TrevSpacer](https://github.com/TrevSpacer) · **Hardware:** 1× Tenstorrent Blackhole P150 (`11×10 = 110` cores, `31.78 GiB` usable DRAM) · **Stack:** `ttnn 0.81.1` (`tenstorrent/tt-metal` `d80d9482a418cf04ddcbeecf6adb67010d3091e6`)
+
+---
+
+## 1. Silicon-Verified Speedups Kept
+
+1. **Full `11×10` core grid (`110` cores vs `11×9 = 99`):** `tt_dit`'s `Attention.get_core_grid` hardcoded `full_grid.y - 1` to reserve a multi-chip CCL row that is unused at `TP=1`. Recovering row 10 sped up every transformer matmul.
+2. **Swept Blackhole `11×10` `MinimalMatmulConfig` blockings** registered into `tt_dit.utils.matmul.grid_11_10_configs` at runtime (zero edits to `tt_dit` source):
+   - `to_qkv` `(M, 3072, 9216)`: `(8, 8, 12, (2, 2))` (`2.526 ms` on `11×9` → **`1.865 ms`** with BFP8 input, `-26%`).
+   - `proj_mlp` `(M, 3072, 18432, fuse_swiglu=True)`: `(8, 16, 8, (2, 2))` (`4.148 ms` → **`3.898 ms`**).
+   - `proj_out` `(M, 12288, 3072, concat-free)`: `(8, 8, 12, (2, 2))` (`2.168 ms` → **`1.946 ms`**).
+3. **4 Custom Full-FP32 Blackhole C++ `generic_op` Kernels** (`tt_flux3/flux3_bh_kernels.py`):
+   - `v_split_bfp8`: `0.472 ms → 0.202 ms` (`2.34×`).
+   - `layernorm_seg3`: `0.676 ms → 0.462 ms` (`0.9999983` PCC).
+   - `addcmul_seg3`: `0.531 ms → 0.431 ms` (`0.9999984` PCC).
+   - `addcmul_layernorm_seg3`: `0.910 ms → 0.699 ms` BFP8 / `0.745 ms` BF16 (`0.9999986` PCC, eliminates `26.8 GB/img` DRAM traffic & `496` kernels).
+4. **`BFP8` mid-block activations + `pin_output_bf16=True`:** Cuts activation DRAM traffic in half while keeping `to_qkv` outputs in `BF16` so `dit_fused_distributed_rmsnorm` (`qk_norm`) stays valid.
+5. **`L1_SMALL` sweet spot = `131,072 B` (128 KiB):** `64 KiB` OOMs when VAE Decode and Ref VAE Encode co-reside; `256 KiB` collides with static CBs; `128 KiB` fits both with `23 KiB` margin.
+6. **Persistent LRU Trace Cache (`PersistentTraceCache`):** Reduces trace setup from `~0.5 s` to **`0.001 s`** on shape/profile hits across `ultra`, `ultra_exact`, `fast16`, `quality`, and `direct10`.
+
+---
+
+## 2. Measured & Rejected Alternatives
+
+- **Merged `QKV+MLP` (`3072 → 27648`) raw matmul:** Measured `5.084 ms` *before* SwiGLU + `340 MB` DRAM write, losing to separate `to_qkv (1.865 ms)` + `fuse_swiglu proj_mlp (3.898 ms)` = `5.763 ms` total.
+- **`dit_minimal_matmul_addcmul_fused` on `[x_a, mlp]`:** Only accepts a single `ttnn.Tensor`, not a concat-free list `[x_a, mlp]`; materializing a `228 MB` concat costs more than the `0.577 ms` `addcmul`.
+- **Taylor-8 step skipping (`turbo`):** Skipping step 9 (`σ = 0.71 → 0.61`) softened faint stars (`81%` Laplacian) and occasionally warped crowded faces. Replaced by zero-skip `ultra` (16s), `fast16` (16s), and `direct10` (10s).
+- **`VAE_LOFI` (`BFP8 + LoFi` VAE decode):** Saved only `20 ms` while collapsing quality `52.2 dB → 35.6 dB`. Kept `BF16 HiFi2` + Welford `HiFi4/FP32` GroupNorm (`56.00 dB` PSNR).
+- **BF16 GDN/KV on 9B PUP:** Dropped greedy token match from `65/65` → `4/65`; kept GDN/KV in FP32 (`0` mismatch).
+
+---
+
+## 3. Critical Bugs Caught & Fixed
+
+1. **FLUX 3 RoPE Scale & Sigma Schedule (`flux3_p150_server.py`):** Standalone prompts initially tiled/scrambled because `make_img_ids` missed `FLUX3_IMAGE_ROPE_SCALE = 0.5`, `make_ref_ids` used FLUX 2 axis 0 instead of FLUX 3 axis 3 (`l = -(1 + idx)`), and `flux3_sigmas` used FLUX 2 dynamic `mu` instead of constant `FLUX3_SHIFT = 6.93`. Verified to `0.00e+00` error vs CPU oracles (`1.19e-07` on sigmas).
+2. **Qwen3-VL-4B Text Encoder Layer 4–7 Outlier (`tt_flux3_textenc.py`):** Keeping `layers[4..7].down_proj` in BF16 (`+100 MiB`) + `fp32_dest_acc_en=True` on RMSNorm snapped PCC from `0.884` scale drift → **`0.999990` PCC**.
+3. **Square Reference VAE Encode Crash (`tt_flux3_vae_enc.py`):** Stride-2 `downsampler` convs inherited `tt_dit` decoder `slice_params` (`num_slices=4` on 2-tile-wide `64px` output). Clearing `slice_params`/`slice_default` on stride-2 downsamplers fixed `512×512` and arbitrary aspect ratios cleanly.

@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tt-flux3-1p150"
+version = "1.0.0"
+description = "Full 6-model FLUX 3 Image Klein Ultra-v2 runtime, custom Blackhole C++ kernels, HTTP server, and ComfyUI nodes for a single Tenstorrent Blackhole P150 card."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+authors = [{ name = "TrevSpacer" }]
+requires-python = ">=3.10,<3.11"
+keywords = ["tenstorrent", "blackhole", "p150", "ttnn", "flux3", "diffusion", "comfyui"]
+classifiers = [
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3.10",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "numpy<2",
+    "pillow",
+    "safetensors",
+    "tokenizers",
+]
+
+[project.urls]
+Homepage = "https://github.com/TrevSpacer/tt-flux3-1p150"
+Repository = "https://github.com/TrevSpacer/tt-flux3-1p150"
+Issues = "https://github.com/TrevSpacer/tt-flux3-1p150/issues"
+
+[project.scripts]
+tt-flux3-server = "tt_flux3.flux3_p150_server:main"
+
+[tool.setuptools.packages.find]
+include = ["tt_flux3*"]

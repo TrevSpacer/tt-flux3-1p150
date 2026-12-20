@@ -1,0 +1,108 @@
+{
+  "last_node_id": 4,
+  "last_link_id": 2,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "Note",
+      "pos": [60, 60],
+      "size": [440, 260],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "SMART PROMPT BUILDER (9B AI Helper -> FLUX 3)",
+      "properties": {},
+      "widgets_values": [
+        "Use this when you only have a quick 5-word idea!\n\n1. Type a short idea in 'TT FLUX 3 9B Prompt Upsampler' (left).\n2. Click Queue: the 9B AI expands it into a rich photo description (~13s), then FLUX 3 renders it.\n3. MAGIC TRICK: Keep the short idea unchanged, tweak the seed or switch profile from 'direct10' (5.3s) to 'ultra' (9.2s), and click Queue again — ComfyUI CACHES the expanded prompt so it skips the 13s step and renders in 5-9s!"
+      ],
+      "color": "#233",
+      "bgcolor": "#355"
+    },
+    {
+      "id": 2,
+      "type": "TTFlux3UpsamplePrompt",
+      "pos": [60, 360],
+      "size": [440, 270],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {"name": "ref_image_1", "type": "IMAGE", "link": null},
+        {"name": "ref_image_2", "type": "IMAGE", "link": null},
+        {"name": "ref_image_3", "type": "IMAGE", "link": null}
+      ],
+      "outputs": [
+        {"name": "upsampled_prompt", "type": "STRING", "links": [1], "slot_index": 0},
+        {"name": "metrics_json", "type": "STRING", "links": null, "slot_index": 1}
+      ],
+      "properties": {"Node name for S&R": "TTFlux3UpsamplePrompt"},
+      "widgets_values": [
+        "a cozy glass greenhouse full of glowing orchids in a snowy forest at night",
+        220,
+        262144,
+        "http://127.0.0.1:8199",
+        180
+      ]
+    },
+    {
+      "id": 3,
+      "type": "TTFlux3Generate",
+      "pos": [560, 60],
+      "size": [470, 480],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {"name": "prompt", "type": "STRING", "widget": {"name": "prompt"}, "link": 1},
+        {"name": "ref_image_1", "type": "IMAGE", "link": null},
+        {"name": "ref_image_2", "type": "IMAGE", "link": null},
+        {"name": "ref_image_3", "type": "IMAGE", "link": null}
+      ],
+      "outputs": [
+        {"name": "image", "type": "IMAGE", "links": [2], "slot_index": 0},
+        {"name": "used_prompt", "type": "STRING", "links": null, "slot_index": 1},
+        {"name": "metrics_json", "type": "STRING", "links": null, "slot_index": 2}
+      ],
+      "properties": {"Node name for S&R": "TTFlux3Generate"},
+      "widgets_values": [
+        "",
+        "direct10 — Fast Draft (10 steps, ~5.3s 2K / 2.4s 1K)",
+        "2K Widescreen 16:9 (2048x1120) [Default]",
+        2601,
+        "randomize",
+        false,
+        2048,
+        1120,
+        256,
+        262144,
+        "http://127.0.0.1:8199",
+        180
+      ]
+    },
+    {
+      "id": 4,
+      "type": "SaveImage",
+      "pos": [1080, 60],
+      "size": [460, 480],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {"name": "images", "type": "IMAGE", "link": 2}
+      ],
+      "outputs": [],
+      "properties": {"Node name for S&R": "SaveImage"},
+      "widgets_values": ["FLUX3_PUP"]
+    }
+  ],
+  "links": [
+    [1, 2, 0, 3, 0, "STRING"],
+    [2, 3, 0, 4, 0, "IMAGE"]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+title: "tt-flux3-1p150: Full 6-Model FLUX 3 Image Klein Engine on 1x Tenstorrent Blackhole P150"
+message: "If you use this software, custom Blackhole kernels, or ComfyUI nodes, please cite this repository."
+type: software
+authors:
+  - alias: "TrevSpacer"
+    website: "https://github.com/TrevSpacer"
+repository-code: "https://github.com/TrevSpacer/tt-flux3-1p150"
+url: "https://github.com/TrevSpacer/tt-flux3-1p150"
+license: Apache-2.0
+version: "1.0.0"
+date-released: "2026-12-19"
+keywords:
+  - tenstorrent
+  - blackhole
+  - p150
+  - ttnn
+  - tt-metal
+  - flux3
+  - diffusion
+  - comfyui

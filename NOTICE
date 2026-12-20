@@ -1,0 +1,15 @@
+tt-flux3-1p150
+Copyright 2026 TrevSpacer (https://github.com/TrevSpacer)
+
+This repository contains original code, custom Blackhole C++ generic_op kernels,
+serving runtime, and ComfyUI custom nodes licensed under the Apache License,
+Version 2.0.
+
+Third-Party Dependencies and Model Weights (NOT redistributed in this repository):
+- Tenstorrent TT-Metal / TT-NN / tt_dit:
+  https://github.com/tenstorrent/tt-metal (Apache License 2.0)
+- Black Forest Labs FLUX 3 Image Klein & FLUX 3 Image Klein PUP weights:
+  https://huggingface.co/black-forest-labs/flux-3-image-klein
+  https://huggingface.co/black-forest-labs/flux-3-image-klein-pup
+  Users must accept and comply with Black Forest Labs' respective model licenses
+  on Hugging Face when downloading and using model weights.

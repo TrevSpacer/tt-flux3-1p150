@@ -1,0 +1,38 @@
+schema_version: 1
+name: flux-3-image-klein_p150x1
+author: TrevSpacer
+license: Apache-2.0
+source_repo: https://github.com/TrevSpacer/tt-flux3-1p150
+hardware:
+  arch: blackhole
+  device: p150
+  mesh_shape: [1, 1]
+  cards: 1
+runtime:
+  python: "3.10"
+  ttnn: "0.81.1"
+  tt_metal_ref: "d80d9482a418cf04ddcbeecf6adb67010d3091e6"
+  entrypoint: "tt-flux3-server --host 127.0.0.1 --port 8199 --warmup"
+weights:
+  primary:
+    repo_id: black-forest-labs/flux-3-image-klein
+    revision: 337337621b8526e120f2275d250242f4a6bedd75
+    gated: true
+  optional_pup:
+    repo_id: black-forest-labs/flux-3-image-klein-pup
+    revision: 3f3edb52b2c55de0d49feab28598b68f7f8e4830
+    gated: true
+endpoints:
+  health: GET /health
+  profiles: GET /profiles
+  generate: POST /generate
+  upsample: POST /upsample
+benchmarks:
+  cold_load_s: 15.3
+  dram_allocated_mib: 19830
+  dram_free_mib: 12551
+  t2i_1024x1024_ultra_s: 3.96
+  t2i_2048x1120_ultra_s: 9.31
+  t2i_2048x1120_direct10_s: 5.4
+  i2i_2048x1120_3refs_ultra_s: 14.54
+  max_verified_resolution: "3072x2048"
