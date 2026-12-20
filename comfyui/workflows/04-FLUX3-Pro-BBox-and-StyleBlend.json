@@ -1,0 +1,134 @@
+{
+  "last_node_id": 6,
+  "last_link_id": 4,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "Note",
+      "pos": [60, 40],
+      "size": [470, 340],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "PRO BBOX LAYOUT & STYLE-REF BLENDING CHEAT SHEET",
+      "properties": {},
+      "widgets_values": [
+        "1. NATIVE BBOX JSON (t2i_bbox / i2i_bbox):\n   - Paste single-line JSON into prompt (keep auto_upsample = FALSE!).\n   - Coordinates are strictly [y_min, x_min, y_max, x_max] on a 0-1000 grid.\n   - Reference connected images inside descriptions as <ref_image_1>, <ref_image_2>, <ref_image_3>...\n   - Surgical removal: use \"src_bbox\": [...], \"tgt_bbox\": null.\n   - At 10 refs on 2048x1120, keep JSON concise so L <= 1280 and ref_area = 512².\n\n2. MULTI-STYLE BLENDING (1-3 Style Refs Max):\n   - NEVER write 'blend styles of image 2 and image 3' (ignored 8/8 times) or percentages like '50% A / 50% B' (splits image in half).\n   - Crop decorative borders 7-8% off style plates + add 'full-bleed edge-to-edge, zero margin'.\n   - Use EXPLICIT ATTRIBUTE EXTRACTION: 'taking ONLY [thick ochre palette-knife impasto] from image 2 and ONLY [carved sumi ink outlines] from image 3; strictly omit [source subject]'.\n   - Use Domain-Split (Subject = Style A, Background = Style B) or Role-Assigned (Optics = A, Lighting/Stock = B, Color Accent = C)."
+      ],
+      "color": "#233",
+      "bgcolor": "#355"
+    },
+    {
+      "id": 2,
+      "type": "LoadImage",
+      "pos": [60, 420],
+      "size": [320, 120],
+      "flags": {"collapsed": true},
+      "order": 1,
+      "mode": 4,
+      "title": "Ref 1: Hero Subject (Ctrl+B to enable)",
+      "inputs": [],
+      "outputs": [
+        {"name": "IMAGE", "type": "IMAGE", "links": [1], "slot_index": 0},
+        {"name": "MASK", "type": "MASK", "links": null, "slot_index": 1}
+      ],
+      "properties": {"Node name for S&R": "LoadImage"},
+      "widgets_values": ["example.png", "image"]
+    },
+    {
+      "id": 3,
+      "type": "LoadImage",
+      "pos": [60, 560],
+      "size": [320, 120],
+      "flags": {"collapsed": true},
+      "order": 2,
+      "mode": 4,
+      "title": "Ref 2: Style Plate A or Wardrobe (Ctrl+B)",
+      "inputs": [],
+      "outputs": [
+        {"name": "IMAGE", "type": "IMAGE", "links": [2], "slot_index": 0},
+        {"name": "MASK", "type": "MASK", "links": null, "slot_index": 1}
+      ],
+      "properties": {"Node name for S&R": "LoadImage"},
+      "widgets_values": ["example.png", "image"]
+    },
+    {
+      "id": 4,
+      "type": "LoadImage",
+      "pos": [60, 700],
+      "size": [320, 120],
+      "flags": {"collapsed": true},
+      "order": 3,
+      "mode": 4,
+      "title": "Ref 3: Style Plate B or Prop (Ctrl+B)",
+      "inputs": [],
+      "outputs": [
+        {"name": "IMAGE", "type": "IMAGE", "links": [3], "slot_index": 0},
+        {"name": "MASK", "type": "MASK", "links": null, "slot_index": 1}
+      ],
+      "properties": {"Node name for S&R": "LoadImage"},
+      "widgets_values": ["example.png", "image"]
+    },
+    {
+      "id": 5,
+      "type": "TTFlux3Generate",
+      "pos": [580, 40],
+      "size": [490, 520],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {"name": "ref_image_1", "type": "IMAGE", "link": 1},
+        {"name": "ref_image_2", "type": "IMAGE", "link": 2},
+        {"name": "ref_image_3", "type": "IMAGE", "link": 3}
+      ],
+      "outputs": [
+        {"name": "image", "type": "IMAGE", "links": [4], "slot_index": 0},
+        {"name": "used_prompt", "type": "STRING", "links": null, "slot_index": 1},
+        {"name": "metrics_json", "type": "STRING", "links": null, "slot_index": 2}
+      ],
+      "properties": {"Node name for S&R": "TTFlux3Generate"},
+      "widgets_values": [
+        "{\"description\":\"Candid 35mm documentary photograph on Kodak Portra 400 film, shot on a 35mm lens at f/3.2 in mixed warm 2700K brass banker-lamp light and cool 6200K rainy window light inside a Geneva watchmaker workshop.\",\"objects\":[{\"id\":\"En_Text_1\",\"bbox\":[65,310,175,690],\"description\":\"Weathered dark-brass wall plaque reading \\\"GENEVA HOROLOGY\\\\nEST. 1894\\\" in crisp serif lettering\"},{\"id\":\"person_1\",\"bbox\":[210,110,950,460],\"description\":\"70-year-old master watchmaker with fine pores, silver stubble, jeweler's loupe, and faded ink-blue work coat adjusting a brass movement\"},{\"id\":\"person_2\",\"bbox\":[230,540,950,880],\"description\":\"30-year-old apprentice leaning naturally across the scarred oak bench taking handwritten notes\"},{\"id\":\"lamp_1\",\"bbox\":[310,420,620,560],\"description\":\"Green-enameled brass banker's lamp casting warm 2700K light across the workbench\"},{\"id\":\"ledger_1\",\"bbox\":[680,380,890,660],\"description\":\"Open cream paper ledger showing fine ink mechanical gear diagrams\"}]}",
+        "ultra — Best Quality (16 steps, ~9.2s 2K) [Default]",
+        "2K Widescreen 16:9 (2048x1120) [Default]",
+        2601,
+        "randomize",
+        false,
+        2048,
+        1120,
+        512,
+        "Auto — Smart Safe (768² for 1-4 square, 512² for 5+ or wide) [Default]",
+        "http://127.0.0.1:8199",
+        180
+      ]
+    },
+    {
+      "id": 6,
+      "type": "SaveImage",
+      "pos": [1120, 40],
+      "size": [460, 520],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {"name": "images", "type": "IMAGE", "link": 4}
+      ],
+      "outputs": [],
+      "properties": {"Node name for S&R": "SaveImage"},
+      "widgets_values": ["FLUX3_PRO_BBOX"]
+    }
+  ],
+  "links": [
+    [1, 2, 0, 5, 0, "IMAGE"],
+    [2, 3, 0, 5, 1, "IMAGE"],
+    [3, 4, 0, 5, 2, "IMAGE"],
+    [4, 5, 0, 6, 0, "IMAGE"]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

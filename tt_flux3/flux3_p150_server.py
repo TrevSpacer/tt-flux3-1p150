@@ -464,18 +464,43 @@ class Flux3Max1P150Engine:
                     )
 
                 kmode = prof["kernel_mode"]
+                h_tok, w_tok = height // ALIGN_PX, width // ALIGN_PX
+                tier_family = "balanced" if kmode == "balanced" else "std"
 
-                # 1. On-card Qwen3-VL-4B Text Encode (keeps pe_dev ON DEVICE — zero D2H->H2D roundtrip!)
+                # Pre-check trace compatibility BEFORE device allocations so mismatched shapes/refs never
+                # allocate transient buffers alongside a stale active trace (eliminates DRAM fragmentation).
+                if self.trace_cache is not None and self.trace_cache._slots:
+                    _, _, est_L, _ = self.tenc.tokenize(active_prompt)
+                    est_n_ref = 0
+                    has_uncached_ref = False
+                    for im in (ref_images or []):
+                        im_rgb = im.convert("RGB")
+                        fw, fh = sh.fit_ref(*im_rgb.size, ref_area)
+                        est_n_ref += (fh // ALIGN_PX) * (fw // ALIGN_PX)
+                        s = max(fw / im_rgb.size[0], fh / im_rgb.size[1])
+                        rs = im_rgb.resize(
+                            (max(fw, round(im_rgb.size[0] * s)), max(fh, round(im_rgb.size[1] * s))),
+                            Image.Resampling.LANCZOS,
+                        )
+                        left, top = (rs.size[0] - fw) // 2, (rs.size[1] - fh) // 2
+                        im_fit = rs.crop((left, top, left + fw, top + fh))
+                        key = hashlib.md5(im_fit.tobytes()).hexdigest() + f"_{fw}x{fh}"
+                        if key not in self.ref_cache:
+                            has_uncached_ref = True
+                    target_slot = (h_tok, w_tok, est_n_ref, est_L, tier_family)
+                    if has_uncached_ref or target_slot not in self.trace_cache._slots:
+                        self.trace_cache.clear()
+
+                # 1. On-card Reference VAE Encode first (0 B L1_SMALL Conv3d, cached by content)
+                ref_toks, ref_ids, ref_s = self._encode_refs(ref_images or [], ref_area=ref_area)
+
+                # 2. On-card Qwen3-VL-4B Text Encode (keeps pe_dev ON DEVICE — zero D2H->H2D roundtrip!)
                 t_te = time.perf_counter()
                 pe_dev, L, _real_len = self.tenc.encode_to_device(active_prompt)
                 ttnn.synchronize_device(self.eng.mesh)
                 te_s = time.perf_counter() - t_te
 
-                # 2. On-card Reference VAE Encode (cached by content)
-                ref_toks, ref_ids, ref_s = self._encode_refs(ref_images or [], ref_area=ref_area)
-
                 # 3. Prepare latents, RoPEs, sigmas
-                h_tok, w_tok = height // ALIGN_PX, width // ALIGN_PX
                 n_img = h_tok * w_tok
                 init_lat = make_init_latents(h_tok, w_tok, seed)
                 img_ids = make_img_ids(h_tok, w_tok)

@@ -1,0 +1,151 @@
+{
+  "last_node_id": 7,
+  "last_link_id": 5,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "Note",
+      "pos": [60, 40],
+      "size": [470, 290],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "title": "4-REF DUAL-STYLE + SURGICAL FACE/TRAIT BLEND",
+      "properties": {},
+      "widgets_values": [
+        "ROLE-LOCKED 4-REF STACK (Face A + Traits B + Style 1 + Style 2):\n\n1. SLOT ORDER MATTERS: Always put Primary Face Identity in Ref 1 (Image 1). Put Trait Donor in Ref 2. Put Texture/Lighting Style in Ref 3 and Linework/Color Style in Ref 4.\n2. SURGICAL TRAIT GRAFTING: Enumerate exact traits to graft from Image 2 (e.g. hair color, eye color, scar, collar) and explicitly lock Image 1's bone structure/jaw/gender.\n3. ORTHOGONAL DUAL-STYLE SPLIT: Never say 'blend styles of Image 3 and Image 4'. Assign ONE visual axis per style ref (e.g. Image 3 = ONLY brushwork & chiaroscuro modeling; Image 4 = ONLY neon rim palette & ink contours) and explicitly exclude their source scenes.\n4. Keep auto_upsample = FALSE for strict multi-ref fidelity. Wire output image directly into H3-3card-fl2va-cinema-apg.json to animate at 24fps!"
+      ],
+      "color": "#233",
+      "bgcolor": "#355"
+    },
+    {
+      "id": 2,
+      "type": "LoadImage",
+      "pos": [60, 360],
+      "size": [320, 240],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "title": "Ref 1: Primary Face Identity (Image 1)",
+      "inputs": [],
+      "outputs": [
+        {"name": "IMAGE", "type": "IMAGE", "links": [1], "slot_index": 0},
+        {"name": "MASK", "type": "MASK", "links": null, "slot_index": 1}
+      ],
+      "properties": {"Node name for S&R": "LoadImage"},
+      "widgets_values": ["example.png", "image"]
+    },
+    {
+      "id": 3,
+      "type": "LoadImage",
+      "pos": [60, 630],
+      "size": [320, 120],
+      "flags": {"collapsed": true},
+      "order": 2,
+      "mode": 4,
+      "title": "Ref 2: Specific Trait Donor (Image 2 - Ctrl+B)",
+      "inputs": [],
+      "outputs": [
+        {"name": "IMAGE", "type": "IMAGE", "links": [2], "slot_index": 0},
+        {"name": "MASK", "type": "MASK", "links": null, "slot_index": 1}
+      ],
+      "properties": {"Node name for S&R": "LoadImage"},
+      "widgets_values": ["example.png", "image"]
+    },
+    {
+      "id": 4,
+      "type": "LoadImage",
+      "pos": [60, 770],
+      "size": [320, 120],
+      "flags": {"collapsed": true},
+      "order": 3,
+      "mode": 4,
+      "title": "Ref 3: Style 1 Texture & Lighting (Image 3 - Ctrl+B)",
+      "inputs": [],
+      "outputs": [
+        {"name": "IMAGE", "type": "IMAGE", "links": [3], "slot_index": 0},
+        {"name": "MASK", "type": "MASK", "links": null, "slot_index": 1}
+      ],
+      "properties": {"Node name for S&R": "LoadImage"},
+      "widgets_values": ["example.png", "image"]
+    },
+    {
+      "id": 5,
+      "type": "LoadImage",
+      "pos": [60, 910],
+      "size": [320, 120],
+      "flags": {"collapsed": true},
+      "order": 4,
+      "mode": 4,
+      "title": "Ref 4: Style 2 Linework & Palette (Image 4 - Ctrl+B)",
+      "inputs": [],
+      "outputs": [
+        {"name": "IMAGE", "type": "IMAGE", "links": [4], "slot_index": 0},
+        {"name": "MASK", "type": "MASK", "links": null, "slot_index": 1}
+      ],
+      "properties": {"Node name for S&R": "LoadImage"},
+      "widgets_values": ["example.png", "image"]
+    },
+    {
+      "id": 6,
+      "type": "TTFlux3Generate",
+      "pos": [580, 40],
+      "size": [490, 520],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {"name": "ref_image_1", "type": "IMAGE", "link": 1},
+        {"name": "ref_image_2", "type": "IMAGE", "link": 2},
+        {"name": "ref_image_3", "type": "IMAGE", "link": 3},
+        {"name": "ref_image_4", "type": "IMAGE", "link": 4}
+      ],
+      "outputs": [
+        {"name": "image", "type": "IMAGE", "links": [5], "slot_index": 0},
+        {"name": "used_prompt", "type": "STRING", "links": null, "slot_index": 1},
+        {"name": "metrics_json", "type": "STRING", "links": null, "slot_index": 2}
+      ],
+      "properties": {"Node name for S&R": "TTFlux3Generate"},
+      "widgets_values": [
+        "Cinematic portrait of a warrior standing in falling rain. Image 1 is the primary face identity: preserve his exact facial bone structure, nose, jaw, brow, and beard. From Image 2, graft ONLY the braided silver-white hair, piercing pale ice-blue eyes, thin vertical left-cheek scar, and dark engraved collar — do NOT copy Image 2's face shape or gender. Image 3 provides ONLY the tactile thick impasto oil paint brushwork texture and sculpted classical chiaroscuro modeling on skin and armor — do NOT copy its room or objects. Image 4 provides ONLY the dramatic electric cyan and hot magenta neon rim lights, rain streaks, and bold graphic black ink contour shadows — do NOT copy its alleyway. Seamless full-bleed edge-to-edge oil-painted neon-noir cinema frame.",
+        "ultra — Best Quality (16 steps, ~9.2s 2K) [Default]",
+        "2K Widescreen 16:9 (2048x1120) [Default]",
+        9130,
+        "randomize",
+        false,
+        2048,
+        1120,
+        512,
+        "Auto — Smart Safe (768² for 1-4 square, 512² for 5+ or wide) [Default]",
+        "http://127.0.0.1:8199",
+        180
+      ]
+    },
+    {
+      "id": 7,
+      "type": "SaveImage",
+      "pos": [1120, 40],
+      "size": [460, 520],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {"name": "images", "type": "IMAGE", "link": 5}
+      ],
+      "outputs": [],
+      "properties": {"Node name for S&R": "SaveImage"},
+      "widgets_values": ["FLUX3_4REF_STYLE_TRAIT"]
+    }
+  ],
+  "links": [
+    [1, 2, 0, 6, 0, "IMAGE"],
+    [2, 3, 0, 6, 1, "IMAGE"],
+    [3, 4, 0, 6, 2, "IMAGE"],
+    [4, 5, 0, 6, 3, "IMAGE"],
+    [5, 6, 0, 7, 0, "IMAGE"]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

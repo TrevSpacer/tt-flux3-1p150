@@ -1,0 +1,234 @@
+{
+  "schema_version": "1.0.0",
+  "study": "FLUX 3 Image Klein — Empirical Mastery Cookbook (1,046 Controlled Runs on 1x Blackhole P150)",
+  "server": {
+    "url": "http://127.0.0.1:8199",
+    "hardware": "1x Tenstorrent Blackhole P150 (32.5 GiB DRAM)",
+    "hard_limits": {
+      "S_MAX": 20480,
+      "MAX_REFS": 10,
+      "PAD_MULTIPLE": 256,
+      "ALIGN_PX": 16,
+      "MAX_CACHED_TRACE_SLOTS": 1
+    }
+  },
+  "parameter_presets": {
+    "draft_fast": {
+      "profile": "direct10",
+      "width": 2048,
+      "height": 1120,
+      "ref_area": 262144,
+      "auto_upsample": false,
+      "typical_hot_s": 5.4,
+      "use_for": "Rapid framing, pose, and composition drafting before locking seed and switching to ultra."
+    },
+    "pro_photo_t2i_2k": {
+      "profile": "ultra",
+      "width": 2048,
+      "height": 1120,
+      "auto_upsample": false,
+      "typical_hot_s": 9.4,
+      "use_for": "Production 16:9 photorealistic T2I with hand-crafted 220-380w prose."
+    },
+    "short_idea_pup_t2i": {
+      "profile": "ultra",
+      "width": 2048,
+      "height": 1120,
+      "auto_upsample": true,
+      "pup_max_new_tokens": 512,
+      "prompt_prefix": "TARGET CANVAS: 16:9\n",
+      "typical_hot_s": 25.0,
+      "use_for": "Expanding 5-30 word T2I brainstorms. Use 512 tokens (256 truncates mid-sentence); keep OFF for I2I and BBox."
+    },
+    "hero_1_to_4_refs_sharp": {
+      "profile": "ultra",
+      "width": 2048,
+      "height": 1120,
+      "ref_area": 589824,
+      "auto_upsample": false,
+      "typical_hot_s": 15.5,
+      "use_for": "Pro default for 1-4 square (1:1) refs (+30.2% sharper for +1.46s). Drop to 262144 if any ref is 16:9 widescreen."
+    },
+    "hero_1_to_2_refs_1mp_macro": {
+      "profile": "ultra",
+      "width": 2048,
+      "height": 1120,
+      "ref_area": 1048576,
+      "auto_upsample": false,
+      "typical_hot_s": 18.0,
+      "use_for": "Maximum micro-detail for 1-2 square refs (upright watch dial, 2x2 turnaround collage, patterned animal fur)."
+    },
+    "multiconcept_5_to_10_refs": {
+      "profile": "ultra",
+      "width": 2048,
+      "height": 1120,
+      "ref_area": 262144,
+      "auto_upsample": false,
+      "max_text_L_at_10_refs": 1280,
+      "typical_hot_s": 24.0,
+      "use_for": "5-10 distinct refs (people + garments + props + sign + environment). Put full-frame environment last, not slot #1."
+    },
+    "qhd_multiref_max_safe": {
+      "profile": "ultra",
+      "width": 2560,
+      "height": 1440,
+      "ref_area": 262144,
+      "max_safe_refs": 2,
+      "alt_ref_area_1ref": 589824,
+      "auto_upsample": false,
+      "typical_hot_s": 29.0,
+      "use_for": "Maximum verified uptime-proof resolution with refs (2x 512px or 1x 768px)."
+    },
+    "square_detail_gem": {
+      "profile": "ultra",
+      "width": 1536,
+      "height": 1536,
+      "ref_area": 589824,
+      "max_safe_refs_at_768": 3,
+      "auto_upsample": false,
+      "typical_hot_s": 10.0,
+      "use_for": "High-micro-detail 1:1 editorial/product photography (up to 3x 768px or 4x 512px refs)."
+    },
+    "cinema_21x9_anamorphic": {
+      "profile": "ultra",
+      "width": 2304,
+      "height": 992,
+      "ref_area": 589824,
+      "max_safe_refs_at_768": 2,
+      "auto_upsample": false,
+      "typical_hot_s": 16.0,
+      "use_for": "Widescreen 2.39:1 cinema stills (use 262144 for 3-5 refs)."
+    },
+    "magazine_cover_9x16": {
+      "profile": "ultra",
+      "width": 1120,
+      "height": 2048,
+      "ref_area": 589824,
+      "max_safe_refs_at_768": 2,
+      "auto_upsample": false,
+      "typical_hot_s": 16.0,
+      "use_for": "Vertical print magazine covers, posters, and mobile hero portraits."
+    },
+    "native_3k_print_t2i_only": {
+      "profile": "ultra",
+      "width": 3072,
+      "height": 1536,
+      "alt_16x9": [2816, 1600],
+      "max_safe_refs": 0,
+      "auto_upsample": false,
+      "typical_hot_s": 25.5,
+      "use_for": "Pure T2I 4.5-4.7 MP gallery/print shots on fresh server (L=256). Use 2560x1440 for long-uptime or L=512 safety."
+    }
+  },
+  "templates": [
+    {
+      "id": "T1_golden_t2i_photorealism",
+      "category": "T2I Photorealism",
+      "preset": "pro_photo_t2i_2k",
+      "word_target": "220-380 words",
+      "template": "Create an unretouched {MEDIUM_AND_STOCK: 35mm documentary editorial photograph on Kodak Portra 400 film}, shot at {CAMERA_HEIGHT_ANGLE: standing eye level} on a {LENS_AND_APERTURE: 50mm prime lens at f/2.0} in {LOCATION_AND_TIME: a rain-dampened corner workshop at twilight}. The scene is lit strictly by {LIGHTING_RIG: mixed-Kelvin practical light: warm 2700K amber tungsten table lamp skimming frame-right balanced against cool 6500K overcast twilight window light from frame-left}. In the crisp foreground lie {FOREGROUND_PROPS: worn oak grain, scattered everyday tools, fine dust}. Centered slightly {FRAME_SIDE: left of center} in the sharp midground, {SUBJECT_WHO_ACTION: a 58-year-old craftsperson leaning naturally off-axis mid-task, looking off-camera with a quiet authentic expression} — showing {IMPERFECTIONS_2_TO_4: fine natural skin pores, faint smile lines, stray flyaway hairs, softly creased linen cuff}. Behind them, {BACKGROUND_1_SIXTH: workshop shelves and wet window panes dissolve gently into natural shallow-depth optical bokeh}; subtle 400-speed film grain and natural shadow roll-off throughout."
+    },
+    {
+      "id": "T2_pure_bw_monochrome",
+      "category": "T2I / I2I Monochrome",
+      "preset": "pro_photo_t2i_2k",
+      "critical_rule": "STRIP EVERY COLOR ADJECTIVE (no 'red', 'crimson', 'blue', 'gold', 'green') or selective color will leak into B&W.",
+      "template": "Create a pure silver-gelatin black-and-white documentary photograph on Ilford HP5 Plus 400 film, shot on a {LENS: 35mm lens at f/2.8} in {LIGHTING: raking overcast side daylight casting deep velvety shadows and crisp silver highlights}. {SCENE_WITH_ZERO_COLOR_WORDS: A weathered artisan stands beside a rain-streaked glass window holding a matte stoneware cup, wearing a heavy coarse-woven dark wool coat; wet cobblestone pavement reflects bright window glare behind}. Classic monochrome tonal separation, fine 400-speed silver grain, rich black shadows, luminous neutral whites."
+    },
+    {
+      "id": "T3_multiref_pose_and_light_unlock",
+      "category": "I2I Portrait + Pose/Light Unlock",
+      "preset": "hero_1_to_4_refs_sharp",
+      "refs_order": ["1: Subject (2x2 turnaround collage OR clean 3/4 portrait)", "2: Wardrobe item", "3: Hand prop"],
+      "template": "Create ONE single continuous candid 35mm editorial photograph (strictly one unified full-frame photograph, never a split-screen or collage grid) on Kodak Portra 400 film, shot on an 85mm lens at f/2.0 inside {NEW_ENVIRONMENT: a twilight rain-streaked wooden bistro}. Completely discard the neutral frontal studio pose and flat gray studio lighting of the first image; relight the scene strictly with {EXACT_KELVIN_LIGHT: warm 2700K table-lamp key light skimming her right cheek and cool 6500K rainy window rim light grazing her left shoulder}. Seated in a relaxed three-quarter profile turned toward frame-right looking naturally off-camera with crinkled eyes and a genuine laugh is the exact {ALIGNED_SUBJECT_ANCHOR} from the first image. She wears the exact {GARMENT_ANCHOR} from the second image and holds the exact {PROP_ANCHOR} from the third image; warm cafe bokeh melts behind."
+    },
+    {
+      "id": "T4_commercial_product_upright_numerals",
+      "category": "I2I Commercial Product",
+      "preset": "hero_1_to_2_refs_1mp_macro",
+      "critical_rule": "Keep circular radial micro-numeral dials upright (0 deg, 12-at-top) matching the source ref.",
+      "template": "Create an unretouched commercial macro still-life photograph on a Hasselblad X2D medium-format camera, shot at tabletop eye level on a 100mm macro lens at f/5.6 in raking warm 3400K window light from frame-left across {SURFACE: an oiled walnut desk}. Propped completely upright facing straight toward the camera on {STAND_OR_WRIST: a minimalist matte-black oak display stand — keeping the circular dial strictly vertical with 12 o'clock straight at the top} — sits the exact {PRODUCT: bronze mechanical field wristwatch} from the first image, preserving its {EXACT_DETAILS: brushed bronze bezel, stitched brown leather strap, solid unperforated matte cream dial with crisp black Arabic numerals 1 through 12, and blued-steel hands}."
+    },
+    {
+      "id": "T5_star_topology_relight_or_renovation",
+      "category": "I2I Star-Topology Editing (Zero Drift)",
+      "preset": "multiconcept_5_to_10_refs",
+      "critical_rule": "Keep Hop 0 immutable as master negative; apply all cumulative edits in ONE pass directly from Hop 0.",
+      "template": "Create an editorial architectural photograph on a 24mm tilt-shift lens at f/5.6 preserving the EXACT room/building geometry, camera angle, window mullions, roofline/rafters, and untouched furniture from the first image. Execute all changes simultaneously in one pass: (1) resurface {SURFACE_A: timber walls} strictly with the {MATERIAL_A: matte-black charred cedar grain} from the second image; (2) replace {SURFACE_B: workbench top} strictly with {MATERIAL_B: bookmatched walnut burl} from the third image; (3) relight the entire scene strictly to {NEW_CLIMATE_LIGHT: rainy 6500K blue-hour dusk outside while 2400K warm amber pendant lamps cast directional pools across the interior}."
+    },
+    {
+      "id": "T6_t2i_bbox_spatial_layout",
+      "category": "Native t2i_bbox Spatial Control",
+      "preset": "pro_photo_t2i_2k",
+      "template_json": {
+        "description": "Candid 35mm documentary photograph on Kodak Portra 400, 35mm lens at f/3.2 in warm late-afternoon window light inside a Geneva watchmaker shop.",
+        "objects": [
+          {"id": "En_Text_1", "bbox": [65, 310, 175, 690], "description": "Weathered brass wall plaque reading \"GENEVA HOROLOGY\\nEST. 1894\" in crisp serif lettering"},
+          {"id": "person_1", "bbox": [210, 110, 950, 460], "description": "68-year-old master watchmaker in linen apron inspecting a movement with a loupe"},
+          {"id": "person_2", "bbox": [230, 540, 950, 880], "description": "30-year-old apprentice leaning across the bench taking handwritten notes"},
+          {"id": "lamp_1", "bbox": [310, 420, 620, 560], "description": "Green-enameled brass banker's lamp casting warm 2700K pool onto the bench"},
+          {"id": "ledger_1", "bbox": [680, 380, 890, 660], "description": "Open vintage cream paper ledger showing fine ink gear diagrams"}
+        ]
+      }
+    },
+    {
+      "id": "T7_i2i_bbox_multicharacter_8ref",
+      "category": "Native i2i_bbox Multi-Ref Layout (Up to 10 Refs)",
+      "preset": "multiconcept_5_to_10_refs",
+      "template_json": {
+        "description": "Candid 35mm documentary photograph on Kodak Portra 400, 35mm lens at f/3.2 inside the sunlit Scandinavian workshop from <ref_image_8> with warm afternoon window light.",
+        "objects": [
+          {"id": "sign", "bbox": [60, 40, 230, 250], "description": "Dark-green enamel wall sign 'EMBER & GRAIN EST. 1978' from <ref_image_7> mounted flat on upper-left timber wall"},
+          {"id": "person_a", "bbox": [140, 60, 960, 355], "description": "Woman from <ref_image_1> wearing exact olive waxed jacket from <ref_image_4>, laughing warmly toward center"},
+          {"id": "person_b", "bbox": [120, 355, 960, 650], "description": "58-year-old Black craftsman from <ref_image_2> holding exact vintage brass rangefinder camera from <ref_image_5>"},
+          {"id": "person_c", "bbox": [150, 650, 960, 945], "description": "Japanese woman from <ref_image_3> cradling exact steaming charcoal gold-kintsugi cup from <ref_image_6>"}
+        ]
+      }
+    },
+    {
+      "id": "T8_i2i_bbox_surgical_remove_or_swap",
+      "category": "Native i2i_bbox Surgical Edit",
+      "preset": "hero_1_to_4_refs_sharp",
+      "template_json": {
+        "description": "Preserve the exact street photograph from <ref_image_0> identically except for the targeted removal and recolor below.",
+        "objects": [
+          {"id": "remove_target", "src_bbox": [420, 680, 860, 810], "tgt_bbox": null, "description": "Remove the blue metal mailbox cleanly and reconstruct natural brick wall and sidewalk behind it"},
+          {"id": "recolor_target", "src_bbox": [480, 140, 890, 470], "tgt_bbox": [480, 140, 890, 470], "description": "Repaint the vintage scooter body strictly to matte deep forest green while keeping chrome trim and reflections untouched"}
+        ]
+      }
+    },
+    {
+      "id": "T9_style_blend_role_assigned_text",
+      "category": "Multi-Style Mixing (Text — Role-Assigned)",
+      "preset": "pro_photo_t2i_2k",
+      "template": "Create a full-bleed edge-to-edge 35mm cinema still (zero film borders or sprocket holes) fusing three orthogonal visual roles seamlessly: (1) OPTICS & COMPOSITION: 85mm f/1.8 telephoto framing through rain-beaded foreground glass smeared with defocused red taillight bokeh onto a dead-center symmetrical shelter; (2) LIGHTING & STOCK: CineStill 800T tungsten film with humming overhead emerald-teal fluorescent light and real ruby halation blooming around wet highlights; (3) COLOR ACCENT: a lone woman in a damp charcoal trench coat holding one vivid crimson umbrella as warm golden bus light streaks across wet black asphalt; fine 800-speed silver grain."
+    },
+    {
+      "id": "T10_style_blend_visual_refs_attribute_extraction",
+      "category": "Multi-Style Mixing (Subject + 1-3 Style Refs)",
+      "preset": "hero_1_to_4_refs_sharp",
+      "template": "Create a full-bleed edge-to-edge mixed-media artwork (zero paper margin or border) splitting two visual styles cleanly by spatial domain: In the foreground, depict the exact {SUBJECT_ANCHOR} from the first image seated beside an open window, painted strictly with the {STYLE_B_MECHANICS: thick tactile palette-knife oil impasto ridges, warm ochre highlights, and deep cobalt shadow strokes} extracted ONLY from the third image. Across the window sky and distant valley background, transition cleanly into the {STYLE_A_MECHANICS: flat carved black sumi ink contours and Prussian-blue bokashi gradient} extracted ONLY from the second image — strictly omit {SOURCE_LEAK_EXCLUSIONS: the lighthouses, stone cliffs, and ocean waves} from both style references."
+    },
+    {
+      "id": "T11_photo_to_photo_color_grade_transfer",
+      "category": "Subtle Photographic Grade Transfer",
+      "preset": "hero_1_to_4_refs_sharp",
+      "template": "Create a candid 35mm editorial portrait photograph of the exact {SUBJECT_ANCHOR} from the first image seated inside {COMPLETELY_NEW_LOCATION: a quiet wooden European bookstore cafe reading a paperback book}, borrowing ONLY the {GRADE_MECHANICS: blue-hour color grading, deep cool-indigo shadow cast, glowing warm 2600K amber practical highlights, and wet specular contrast} from the second image — completely discard the {SOURCE_LOCATION: street alleyway, facades, and lanterns} of the second image."
+    },
+    {
+      "id": "T12_magazine_cover_9x16_typography",
+      "category": "Typography + Print Layout (9:16)",
+      "preset": "magazine_cover_9x16",
+      "template_json": {
+        "description": "High-fashion print magazine cover on Hasselblad X2D, 80mm f/2.8 in sculpted warm 3400K golden side-key light against a deep slate-charcoal plaster studio wall.",
+        "objects": [
+          {"id": "masthead", "bbox": [28, 70, 155, 930], "description": "Crisp cream-white tall Didone serif masthead reading \"ATELIER NORD\" centered at top"},
+          {"id": "issue", "bbox": [160, 240, 205, 760], "description": "Widely tracked minimalist sans-serif cream sub-header reading \"ISSUE 14 · WINTER CRAFT\""},
+          {"id": "subject", "bbox": [195, 110, 990, 910], "description": "Woman from <ref_image_1> wearing olive waxed field jacket from <ref_image_2>, poised three-quarter editorial portrait with natural skin pores and calm gaze"},
+          {"id": "headline", "bbox": [665, 55, 845, 515], "description": "Crisp left-aligned cream serif cover headline reading \"THE ART OF\\nTANGIBLE THINGS\""},
+          {"id": "edition", "bbox": [915, 650, 975, 955], "description": "Minimal crisp white small print metadata reading \"$14.00 · PRINT EDITION\""}
+        ]
+      }
+    }
+  ]
+}

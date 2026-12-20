@@ -143,6 +143,122 @@ class TestTTFlux3ComfyNodes(unittest.TestCase):
         self.assertEqual(json.loads(metrics_str)["pup_out_tokens"], 160)
         self.assertEqual(m_post.call_args[0][0], "http://127.0.0.1:8199/upsample")
 
+    def test_mastery_defaults_pup_512_and_ref_area_presets(self):
+        # Phase 3A proof: 256 truncates 4/4 captions; default must be 512
+        self.assertEqual(f3nodes.DEFAULT_PUP_MAX_NEW, 512)
+        gen_inp = f3nodes.TTFlux3Generate.INPUT_TYPES()
+        pup_inp = f3nodes.TTFlux3UpsamplePrompt.INPUT_TYPES()
+        self.assertEqual(gen_inp["optional"]["pup_max_new_tokens"][1]["default"], 512)
+        self.assertEqual(pup_inp["required"]["max_new_tokens"][1]["default"], 512)
+
+        # ref_area exposes the smart Auto preset + 4 silicon-verified 256-aligned presets
+        ref_labels = gen_inp["optional"]["ref_area"][0]
+        self.assertIsInstance(ref_labels, list)
+        self.assertEqual(len(ref_labels), 5)
+        self.assertEqual(gen_inp["optional"]["ref_area"][1]["default"], f3nodes.DEFAULT_REF_AREA_LABEL)
+        self.assertEqual(pup_inp["optional"]["ref_area"][0], ref_labels)
+
+        # Verify verified high-res presets exist in RESOLUTION_PRESETS
+        self.assertEqual(
+            f3nodes.resolve_dimensions("QHD 16:9 Max Multi-Ref (2560x1440)", 512, 512),
+            (2560, 1440),
+        )
+        self.assertEqual(
+            f3nodes.resolve_dimensions("3K Wide Pure T2I Only (3072x1536)", 512, 512),
+            (3072, 1536),
+        )
+
+    def test_resolve_ref_area_auto_smart_safe_and_backcompat(self):
+        sq_ref = torch.zeros((1, 1024, 1024, 3), dtype=torch.float32)
+        wide_ref = torch.zeros((1, 1120, 2048, 3), dtype=torch.float32)
+        five_sq = torch.zeros((5, 512, 512, 3), dtype=torch.float32)
+
+        # Auto picks 768^2 (589,824) for 1-4 square refs at 2K
+        self.assertEqual(
+            f3nodes.resolve_ref_area(f3nodes.AUTO_REF_AREA_LABEL, [sq_ref], 2048, 1120),
+            589_824,
+        )
+        self.assertEqual(
+            f3nodes.resolve_ref_area(f3nodes.AUTO_REF_AREA_LABEL, [sq_ref, sq_ref, sq_ref, sq_ref], 2048, 1120),
+            589_824,
+        )
+        # Auto drops safely to 512^2 (262,144) for any 16:9 widescreen ref (avoids L1_SMALL OOM)
+        self.assertEqual(
+            f3nodes.resolve_ref_area(f3nodes.AUTO_REF_AREA_LABEL, [sq_ref, wide_ref], 2048, 1120),
+            262_144,
+        )
+        # Auto drops safely to 512^2 for 5+ refs (fits S_MAX=20,480)
+        self.assertEqual(
+            f3nodes.resolve_ref_area(f3nodes.AUTO_REF_AREA_LABEL, [five_sq], 2048, 1120),
+            262_144,
+        )
+        # Auto drops safely to 512^2 at QHD (2560x1440) with 2+ refs, keeps 768^2 for 1 square ref
+        self.assertEqual(
+            f3nodes.resolve_ref_area(f3nodes.AUTO_REF_AREA_LABEL, [sq_ref], 2560, 1440),
+            589_824,
+        )
+        self.assertEqual(
+            f3nodes.resolve_ref_area(f3nodes.AUTO_REF_AREA_LABEL, [sq_ref, sq_ref], 2560, 1440),
+            262_144,
+        )
+        # Explicit preset labels + legacy integer/string values stay 100% compatible
+        self.assertEqual(f3nodes.resolve_ref_area(262_144, [sq_ref], 2048, 1120), 262_144)
+        self.assertEqual(f3nodes.resolve_ref_area("589824", [sq_ref], 2048, 1120), 589_824)
+        self.assertEqual(
+            f3nodes.resolve_ref_area("1MP Hero Macro (1,048,576 — 1-2 square refs)", [sq_ref], 2048, 1120),
+            1_048_576,
+        )
+        with self.assertRaises(ValueError):
+            f3nodes.resolve_ref_area("invalid_preset", [sq_ref], 2048, 1120)
+
+    def test_generate_sends_auto_resolved_ref_area_integer(self):
+        fake_png = _make_png_b64(32, 16, (10, 20, 30))
+        fake_resp = {"ok": True, "png_b64": fake_png, "metrics": {"profile": "ultra"}}
+        node = f3nodes.TTFlux3Generate()
+        sq_ref = torch.zeros((1, 512, 512, 3), dtype=torch.float32)
+        wide_ref = torch.zeros((1, 1120, 2048, 3), dtype=torch.float32)
+
+        with mock.patch.object(f3nodes, "_post_json", return_value=fake_resp) as m_post:
+            node.generate(prompt="portrait", ref_image_1=sq_ref)
+            self.assertEqual(m_post.call_args[0][1]["ref_area"], 589_824)
+            self.assertEqual(m_post.call_args[0][1]["pup_max_new_tokens"], 512)
+
+            node.generate(prompt="relight room", ref_image_1=wide_ref)
+            self.assertEqual(m_post.call_args[0][1]["ref_area"], 262_144)
+
+    def test_four_ref_slots_wired_directly(self):
+        fake_png = _make_png_b64(32, 16, (40, 80, 120))
+        fake_gen = {"ok": True, "png_b64": fake_png, "metrics": {"profile": "ultra"}}
+        fake_pup = {"ok": True, "upsampled_prompt": "4-ref scene", "metrics": {"pup_s": 10.0}}
+        refs = [torch.full((1, 64, 64, 3), 0.1 * (i + 1), dtype=torch.float32) for i in range(4)]
+
+        gen_inp = f3nodes.TTFlux3Generate.INPUT_TYPES()["optional"]
+        pup_inp = f3nodes.TTFlux3UpsamplePrompt.INPUT_TYPES()["optional"]
+        self.assertIn("ref_image_4", gen_inp)
+        self.assertIn("ref_image_4", pup_inp)
+
+        with mock.patch.object(f3nodes, "_post_json", return_value=fake_gen) as m_post:
+            f3nodes.TTFlux3Generate().generate(
+                prompt="4-ref face+trait+2style",
+                ref_image_1=refs[0],
+                ref_image_2=refs[1],
+                ref_image_3=refs[2],
+                ref_image_4=refs[3],
+            )
+            payload = m_post.call_args[0][1]
+            self.assertEqual(len(payload["ref_b64"]), 4)
+            self.assertEqual(payload["ref_area"], 589_824)
+
+        with mock.patch.object(f3nodes, "_post_json", return_value=fake_pup) as m_post:
+            f3nodes.TTFlux3UpsamplePrompt().upsample(
+                prompt="4-ref scene",
+                ref_image_1=refs[0],
+                ref_image_2=refs[1],
+                ref_image_3=refs[2],
+                ref_image_4=refs[3],
+            )
+            self.assertEqual(len(m_post.call_args[0][1]["ref_b64"]), 4)
+
 
 if __name__ == "__main__":
     unittest.main()

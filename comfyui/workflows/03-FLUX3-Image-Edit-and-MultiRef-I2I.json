@@ -15,7 +15,7 @@
       "title": "IMAGE EDIT & MULTI-REFERENCE (1 to 10 Photos)",
       "properties": {},
       "widgets_values": [
-        "Use this to relight a photo, keep a character consistent, or combine 2-3 reference images!\n\n1. Upload or pick your main image in 'Reference Image 1'.\n2. Describe what to KEEP and what to CHANGE in the prompt.\n3. Want 2 or 3 references? Right-click the muted 'Reference Image 2 / 3' nodes -> Bypass (Ctrl+B) to turn them ON and pick your extra photos!\n4. Need up to 10 refs? Connect a ComfyUI ImageBatch node to ref_image_1.\n\nSpeed: ~7s hot (direct10) or ~11.4s hot (ultra) for 1-Ref 2K!"
+        "PRO MULTI-REF RULES (Verified across 1,046 runs):\n\n1. ref_area = Auto picks 768² (+30% sharp!) for 1-4 square refs and 512² for 5+ refs or 16:9 wide refs (prevents L1_SMALL OOM). Use 1MP for 1-2 hero macro/collage refs.\n2. SAME SUBJECT: Use 2-3 angles (or ONE 2x2 turnaround collage + 'ONE single continuous photo') — avoid 5-10 copies of 1 person (causes frontal gravity).\n3. MULTI-CONCEPT: Up to 10 distinct refs via ImageBatch! Put Hero People/Signs first, full-frame Environments LAST.\n4. UNLOCK POSE/LIGHT: Command 'completely discard the frontal studio pose and gray lighting of the first image; relight strictly with [2700K/6500K]...'\n5. ANTI-DRIFT: Keep auto_upsample = FALSE for I2I! Never chain >1-2 linear hops — edit directly from pristine Hop 0 (Star-Topology).\n6. WATCH DIALS: Keep circular numeral dials upright (0 deg, 12-at-top)."
       ],
       "color": "#233",
       "bgcolor": "#355"
@@ -91,7 +91,7 @@
       ],
       "properties": {"Node name for S&R": "TTFlux3Generate"},
       "widgets_values": [
-        "Keep the exact subject and composition from the reference image, now relit in dramatic golden-hour sunset light with warm rim highlights and soft cinematic clouds.",
+        "Create ONE single continuous candid 35mm photograph on Kodak Portra 400 (50mm lens at f/2.0). Completely discard the neutral studio pose and flat gray lighting of the first image; relight the scene strictly with warm 2700K golden-hour sunset key light skimming frame-right and cool 6500K twilight fill on frame-left. Keep the exact subject identity and natural skin pores from the first image, turned naturally in three-quarter profile looking off-camera with a quiet authentic smile.",
         "ultra — Best Quality (16 steps, ~9.2s 2K) [Default]",
         "2K Widescreen 16:9 (2048x1120) [Default]",
         2601,
@@ -99,8 +99,8 @@
         false,
         2048,
         1120,
-        256,
-        262144,
+        512,
+        "Auto — Smart Safe (768² for 1-4 square, 512² for 5+ or wide) [Default]",
         "http://127.0.0.1:8199",
         180
       ]

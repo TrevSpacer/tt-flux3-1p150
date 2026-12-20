@@ -33,6 +33,9 @@ TAP_SET = frozenset(k - 1 for k in TAP_LAYERS)
 # unlocks LoFi SDPA for all prompts <= 256 tokens and shares ONE persistent trace slot across prompts!)
 PAD_MULTIPLE = 256
 MAX_SEQ = 8192
+TILE_SIZE = 32
+N_TAPS = len(TAP_LAYERS)
+PERMUTE_BHLD = (0, 2, 1, 3)
 
 
 def build_rope_cos_sin(position_ids_1d: torch.Tensor):
@@ -155,25 +158,35 @@ class OnCardQwen3TextEncoder:
     def _apply_rope(self, x, cos, sin):
         # x: [1, H, L, HD]
         h = int(x.shape[1])
-        L = int(x.shape[2])
+        seq_len = int(x.shape[2])
         half = HD // 2
-        x1 = ttnn.slice(x, [0, 0, 0, 0], [1, h, L, half])
-        x2 = ttnn.slice(x, [0, 0, 0, half], [1, h, L, HD])
-        rot = ttnn.concat([ttnn.neg(x2), x1], dim=-1)
-        return ttnn.add(ttnn.multiply(x, cos), ttnn.multiply(rot, sin))
+        x1 = ttnn.slice(x, [0, 0, 0, 0], [1, h, seq_len, half])
+        x2 = ttnn.slice(x, [0, 0, 0, half], [1, h, seq_len, HD])
+        neg_x2 = ttnn.neg(x2)
+        ttnn.deallocate(x2)
+        rot = ttnn.concat([neg_x2, x1], dim=-1)
+        ttnn.deallocate(neg_x2)
+        ttnn.deallocate(x1)
+        xc = ttnn.multiply(x, cos)
+        rs = ttnn.multiply(rot, sin)
+        ttnn.deallocate(rot)
+        out = ttnn.add(xc, rs)
+        ttnn.deallocate(xc)
+        ttnn.deallocate(rs)
+        return out
 
     def encode_to_device(self, prompt: str):
         """Run 32-layer Qwen3-VL-4B on card -> [1, L, 20480] BF16 tensor ALREADY ON CARD DRAM!"""
-        ids, real_len, L, pos = self.tokenize(prompt)
-        # Pad sequence length to multiple of 32 for clean TILE ops (80 is not div by 32! 80*2=160=5*32, 240 -> 256!)
-        L_tile = ((L + 31) // 32) * 32
+        ids, real_len, seq_len, pos = self.tokenize(prompt)
+        # Pad sequence length to multiple of 32 for clean TILE ops
+        l_tile = ((seq_len + TILE_SIZE - 1) // TILE_SIZE) * TILE_SIZE
         x_host = self.embed_table[ids]  # [L, D] bf16
-        if L_tile > L:
-            x_host = torch.cat([x_host, torch.zeros((L_tile - L, D), dtype=torch.bfloat16)], dim=0)
-            pos = torch.cat([pos, torch.ones((L_tile - L,), dtype=torch.long)], dim=0)
+        if l_tile > seq_len:
+            x_host = torch.cat([x_host, torch.zeros((l_tile - seq_len, D), dtype=torch.bfloat16)], dim=0)
+            pos = torch.cat([pos, torch.ones((l_tile - seq_len,), dtype=torch.long)], dim=0)
 
         cos_h, sin_h = build_rope_cos_sin(pos)
-        mask_h = build_causal_pad_mask(real_len, L_tile)
+        mask_h = build_causal_pad_mask(real_len, l_tile)
 
         h = self._put(x_host.unsqueeze(0).unsqueeze(0), ttnn.bfloat16)  # [1, 1, L_tile, D]
         cos = self._put(cos_h, ttnn.bfloat16)
@@ -182,42 +195,85 @@ class OnCardQwen3TextEncoder:
         scale = HD ** -0.5
 
         taps = []
-        for i, ly in enumerate(self.layers):
-            n = ttnn.rms_norm(h, epsilon=EPS, weight=ly["in_norm"], compute_kernel_config=self.kc_mm)
-            qkv = ttnn.matmul(n, ly["w_qkv"], compute_kernel_config=self.kc_mm)
-            q_flat = ttnn.slice(qkv, [0, 0, 0, 0], [1, 1, L_tile, NH * HD])
-            k_flat = ttnn.slice(qkv, [0, 0, 0, NH * HD], [1, 1, L_tile, (NH + NKV) * HD])
-            v_flat = ttnn.slice(qkv, [0, 0, 0, (NH + NKV) * HD], [1, 1, L_tile, (NH + 2 * NKV) * HD])
+        try:
+            for i, ly in enumerate(self.layers):
+                n = ttnn.rms_norm(h, epsilon=EPS, weight=ly["in_norm"], compute_kernel_config=self.kc_mm)
+                qkv = ttnn.matmul(n, ly["w_qkv"], compute_kernel_config=self.kc_mm)
+                ttnn.deallocate(n)
+                q_flat = ttnn.slice(qkv, [0, 0, 0, 0], [1, 1, l_tile, NH * HD])
+                k_flat = ttnn.slice(qkv, [0, 0, 0, NH * HD], [1, 1, l_tile, (NH + NKV) * HD])
+                v_flat = ttnn.slice(qkv, [0, 0, 0, (NH + NKV) * HD], [1, 1, l_tile, (NH + 2 * NKV) * HD])
+                ttnn.deallocate(qkv)
 
-            # Reshape to [1, H, L_tile, HD]
-            q = ttnn.permute(ttnn.reshape(q_flat, (1, L_tile, NH, HD)), (0, 2, 1, 3))
-            k = ttnn.permute(ttnn.reshape(k_flat, (1, L_tile, NKV, HD)), (0, 2, 1, 3))
-            v = ttnn.permute(ttnn.reshape(v_flat, (1, L_tile, NKV, HD)), (0, 2, 1, 3))
+                q = ttnn.permute(ttnn.reshape(q_flat, (1, l_tile, NH, HD)), PERMUTE_BHLD)
+                ttnn.deallocate(q_flat)
+                k = ttnn.permute(ttnn.reshape(k_flat, (1, l_tile, NKV, HD)), PERMUTE_BHLD)
+                ttnn.deallocate(k_flat)
+                v = ttnn.permute(ttnn.reshape(v_flat, (1, l_tile, NKV, HD)), PERMUTE_BHLD)
+                ttnn.deallocate(v_flat)
 
-            q = self._apply_rope(ttnn.rms_norm(q, epsilon=EPS, weight=ly["q_norm"], compute_kernel_config=self.kc_mm), cos, sin)
-            k = self._apply_rope(ttnn.rms_norm(k, epsilon=EPS, weight=ly["k_norm"], compute_kernel_config=self.kc_mm), cos, sin)
+                q_n = ttnn.rms_norm(q, epsilon=EPS, weight=ly["q_norm"], compute_kernel_config=self.kc_mm)
+                ttnn.deallocate(q)
+                q = self._apply_rope(q_n, cos, sin)
+                ttnn.deallocate(q_n)
 
-            # GQA SDPA (32 Q heads, 8 KV heads)
-            attn_out = ttnn.transformer.scaled_dot_product_attention(
-                q, k, v, attn_mask=mask, is_causal=False, scale=scale, compute_kernel_config=self.kc_sdpa
-            )
-            attn_flat = ttnn.reshape(ttnn.permute(attn_out, (0, 2, 1, 3)), (1, 1, L_tile, NH * HD))
-            h = ttnn.add(h, ttnn.matmul(attn_flat, ly["w_o"], compute_kernel_config=self.kc_mm))
+                k_n = ttnn.rms_norm(k, epsilon=EPS, weight=ly["k_norm"], compute_kernel_config=self.kc_mm)
+                ttnn.deallocate(k)
+                k = self._apply_rope(k_n, cos, sin)
+                ttnn.deallocate(k_n)
 
-            n2 = ttnn.rms_norm(h, epsilon=EPS, weight=ly["post_norm"], compute_kernel_config=self.kc_mm)
-            gu = ttnn.matmul(n2, ly["w_gu"], compute_kernel_config=self.kc_mm)
-            gate = ttnn.slice(gu, [0, 0, 0, 0], [1, 1, L_tile, M])
-            up = ttnn.slice(gu, [0, 0, 0, M], [1, 1, L_tile, 2 * M])
-            mlp = ttnn.matmul(ttnn.multiply(ttnn.silu(gate), up), ly["w_down"], compute_kernel_config=self.kc_mm)
-            h = ttnn.add(h, mlp)
+                attn_out = ttnn.transformer.scaled_dot_product_attention(
+                    q, k, v, attn_mask=mask, is_causal=False, scale=scale, compute_kernel_config=self.kc_sdpa
+                )
+                ttnn.deallocate(q)
+                ttnn.deallocate(k)
+                ttnn.deallocate(v)
+                attn_perm = ttnn.permute(attn_out, PERMUTE_BHLD)
+                ttnn.deallocate(attn_out)
+                attn_flat = ttnn.reshape(attn_perm, (1, 1, l_tile, NH * HD))
+                o_proj = ttnn.matmul(attn_flat, ly["w_o"], compute_kernel_config=self.kc_mm)
+                ttnn.deallocate(attn_perm)
+                h_mid = ttnn.add(h, o_proj)
+                ttnn.deallocate(o_proj)
+                if i - 1 not in TAP_SET or l_tile != seq_len:
+                    ttnn.deallocate(h)
+                h = h_mid
 
-            if i in TAP_SET:
-                taps.append(h if L_tile == L else ttnn.slice(h, [0, 0, 0, 0], [1, 1, L, D]))
+                n2 = ttnn.rms_norm(h, epsilon=EPS, weight=ly["post_norm"], compute_kernel_config=self.kc_mm)
+                gu = ttnn.matmul(n2, ly["w_gu"], compute_kernel_config=self.kc_mm)
+                ttnn.deallocate(n2)
+                gate = ttnn.slice(gu, [0, 0, 0, 0], [1, 1, l_tile, M])
+                up = ttnn.slice(gu, [0, 0, 0, M], [1, 1, l_tile, 2 * M])
+                ttnn.deallocate(gu)
+                silu_gate = ttnn.silu(gate)
+                ttnn.deallocate(gate)
+                gated = ttnn.multiply(silu_gate, up)
+                ttnn.deallocate(silu_gate)
+                ttnn.deallocate(up)
+                mlp = ttnn.matmul(gated, ly["w_down"], compute_kernel_config=self.kc_mm)
+                ttnn.deallocate(gated)
+                h_next = ttnn.add(h, mlp)
+                ttnn.deallocate(mlp)
+                ttnn.deallocate(h)
+                h = h_next
 
-        # Concatenate 8 taps along last dim -> [1, 1, L, 20480] -> reshape [1, L, 20480]
-        stacked = ttnn.concat(taps, dim=-1)
-        out = ttnn.reshape(stacked, (1, L, 8 * D))
-        return out, L, real_len
+                if i in TAP_SET:
+                    taps.append(h if l_tile == seq_len else ttnn.slice(h, [0, 0, 0, 0], [1, 1, seq_len, D]))
+
+            stacked = ttnn.concat(taps, dim=-1)
+            # Note: reshape returns a new Python wrapper sharing stacked's device buffer;
+            # never deallocate stacked here or out (pe_dev) becomes a dangling buffer!
+            out = ttnn.reshape(stacked, (1, seq_len, N_TAPS * D))
+            return out, seq_len, real_len
+        finally:
+            for t_ in (cos, sin, mask):
+                if t_ is not None and t_.is_allocated():
+                    ttnn.deallocate(t_)
+            for t_ in taps:
+                if t_ is not None and t_.is_allocated():
+                    ttnn.deallocate(t_)
+            if h is not None and h.is_allocated():
+                ttnn.deallocate(h)
 
 
 def test_against_oracle():

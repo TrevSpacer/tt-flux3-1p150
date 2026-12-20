@@ -15,7 +15,7 @@
       "title": "HOW TO USE FLUX 3 (Runs on 1x Blackhole P150 P150 - Zero Local Load)",
       "properties": {},
       "widgets_values": [
-        "1. Type your prompt in the node on the right.\n2. Pick a speed/quality Profile:\n   - direct10 (~5.3s 2K / 2.4s 1K) -> Fast drafting & exploring ideas\n   - quality (~7.7s 2K) -> Fast 12-step balanced\n   - fast16 (~8.3s 2K) -> Fast full 16 steps\n   - ultra (~9.2s 2K) [DEFAULT] -> Best quality for final keepers\n   - balanced (~9.7s) / ultra_exact (~10.2s) -> Extra reference fidelity\n\n3. Pick a Resolution preset (2K 16:9, 9:16 Portrait, 1:1 Square, 1K Fast).\n4. Short prompt? Flip auto_upsample = true to have the on-card 9B AI expand it (~13s).\n5. Click Queue! (Images save automatically to your output folder.)\n\nTIP: Draft fast with direct10, lock a seed you love (change 'randomize' to 'fixed'), then switch profile to 'ultra' for the crisp final render!"
+        "1. Write 220-380 words of continuous prose: Medium/Stock -> Lens/Aperture -> Mixed-Kelvin Light -> Foreground -> Midground -> Background (~1/6).\n2. Kill AI plastic look with 2-4 ordinary flaws (fine pores, stray flyaways, creased fabric, Kodak Portra 400 grain, off-camera gaze). Skip tag-soup ('8k, masterpiece').\n3. Use positive phrasing only ('closed-mouth calm' instead of 'not smiling'); put exact text in \"DOUBLE QUOTES\" with \\n; strip all color words for pure B&W.\n4. Pick a Profile: direct10 (~5.4s) for fast drafts -> lock seed -> switch to ultra (~9.4s) for finals.\n5. Short 5-30w idea? Flip auto_upsample = true (uses 512 tokens to prevent truncation; prepend 'TARGET CANVAS: 16:9\\n'). Keep OFF for expert prompts & BBox JSON!"
       ],
       "color": "#233",
       "bgcolor": "#355"
@@ -48,8 +48,8 @@
         false,
         2048,
         1120,
-        256,
-        262144,
+        512,
+        "Auto — Smart Safe (768² for 1-4 square, 512² for 5+ or wide) [Default]",
         "http://127.0.0.1:8199",
         180
       ]

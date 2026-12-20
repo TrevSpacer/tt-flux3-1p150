@@ -17,6 +17,7 @@ Zero edits to tt_dit or the ttnn wheel. Provides:
 from __future__ import annotations
 
 from collections import OrderedDict
+import gc
 import math
 import time
 import numpy as np
@@ -677,94 +678,110 @@ def run_fast_denoise_and_decode(
         segs = ("img", "ref", "txt") if has_ref else ("img", "txt")
         ropes = {}
         owned = []
-        for seg in segs:
-            c, s = prep[f"rope_{seg}_cos"], prep[f"rope_{seg}_sin"]
-            rc = dit_tensor.from_torch(c.unsqueeze(0).unsqueeze(0), device=mesh, dtype=ttnn.float32)
-            rs = dit_tensor.from_torch(s.unsqueeze(0).unsqueeze(0), device=mesh, dtype=ttnn.float32)
-            ropes[seg] = (rc, rs)
-            owned.extend([rc, rs])
-        rj_c = ttnn.concat([ropes[seg][0] for seg in segs], dim=2)
-        rj_s = ttnn.concat([ropes[seg][1] for seg in segs], dim=2)
-        ropes["joint"] = (rj_c, rj_s)
-        owned.extend([rj_c, rj_s])
-
-        onehot = dit_tensor.from_torch(
-            torch.tensor(sh.onehot_rows(n_img, n_ref, L), dtype=torch.bfloat16).unsqueeze(0),
-            device=mesh,
-        )
-        dev_prompt_emb = ttnn.clone(new_prompt_emb)
-        dev_ref_emb = ttnn.clone(new_ref_emb) if new_ref_emb is not None else None
-        dev_zero = dit_tensor.from_torch(torch.tensor([[0.0]], dtype=torch.float32), dtype=ttnn.float32, device=mesh)
-        dev_lat = dit_tensor.from_torch(prep["latents"], device=mesh)
-        dev_tfed = dit_tensor.from_torch(torch.tensor([[TRACE_DUMMY_T]], dtype=torch.float32), dtype=ttnn.float32, device=mesh)
-        dev_tgt = dit_tensor.from_torch(torch.tensor([[TRACE_DUMMY_TGT]], dtype=torch.float32), dtype=ttnn.float32, device=mesh)
-        dev_dt = dit_tensor.from_torch(torch.tensor([[TRACE_DUMMY_DT]], dtype=torch.float32), dtype=ttnn.float32, device=mesh)
-        owned.extend([onehot, dev_prompt_emb, dev_ref_emb, dev_zero, dev_lat, dev_tfed, dev_tgt, dev_dt])
-
-        def step_fn():
-            noise = model.forward_hoisted(dev_lat, dev_ref_emb, dev_prompt_emb, dev_tfed, dev_tgt, dev_zero, ropes, onehot, plan)
-            upd = ttnn.typecast(ttnn.add(ttnn.typecast(dev_lat, ttnn.float32), ttnn.multiply(noise, dev_dt)), ttnn.bfloat16)
-            ttnn.copy(upd, dev_lat)
-            ttnn.deallocate(noise)
-            ttnn.deallocate(upd)
-            return dev_lat
-
-        # Warm up ALL tiers before capturing ANY trace so zero JIT allocations occur while a trace is active
-        for tkey in slot_tiers:
-            w_key = (h_tok, w_tok, n_ref, L, tkey)
-            if w_key not in warmed_shapes:
-                install_fast_transformer(model, arch, TIER_SPECS[tkey], kbank=kbank)
-                _ = step_fn()
-                ttnn.synchronize_device(mesh)
-                warmed_shapes.add(w_key)
-
         tids = {}
-        for tkey in slot_tiers:
-            install_fast_transformer(model, arch, TIER_SPECS[tkey], kbank=kbank)
-            tid = ttnn.begin_trace_capture(mesh, cq_id=0)
-            try:
-                step_fn()
-            finally:
-                ttnn.end_trace_capture(mesh, tid, cq_id=0)
-            ttnn.synchronize_device(mesh)
-            tids[tkey] = tid
+        try:
+            for seg in segs:
+                c, s = prep[f"rope_{seg}_cos"], prep[f"rope_{seg}_sin"]
+                rc = dit_tensor.from_torch(c.unsqueeze(0).unsqueeze(0), device=mesh, dtype=ttnn.float32)
+                rs = dit_tensor.from_torch(s.unsqueeze(0).unsqueeze(0), device=mesh, dtype=ttnn.float32)
+                ropes[seg] = (rc, rs)
+                owned.extend([rc, rs])
+            rj_c = ttnn.concat([ropes[seg][0] for seg in segs], dim=2)
+            rj_s = ttnn.concat([ropes[seg][1] for seg in segs], dim=2)
+            ropes["joint"] = (rj_c, rj_s)
+            owned.extend([rj_c, rj_s])
 
-        return dict(
-            tids=tids,
-            dev_prompt_emb=dev_prompt_emb,
-            dev_ref_emb=dev_ref_emb,
-            dev_lat=dev_lat,
-            dev_tfed=dev_tfed,
-            dev_tgt=dev_tgt,
-            dev_dt=dev_dt,
-            owned_tensors=owned,
-        )
+            onehot = dit_tensor.from_torch(
+                torch.tensor(sh.onehot_rows(n_img, n_ref, L), dtype=torch.bfloat16).unsqueeze(0),
+                device=mesh,
+            )
+            dev_prompt_emb = ttnn.clone(new_prompt_emb)
+            dev_ref_emb = ttnn.clone(new_ref_emb) if new_ref_emb is not None else None
+            dev_zero = dit_tensor.from_torch(torch.tensor([[0.0]], dtype=torch.float32), dtype=ttnn.float32, device=mesh)
+            dev_lat = dit_tensor.from_torch(prep["latents"], device=mesh)
+            dev_tfed = dit_tensor.from_torch(torch.tensor([[TRACE_DUMMY_T]], dtype=torch.float32), dtype=ttnn.float32, device=mesh)
+            dev_tgt = dit_tensor.from_torch(torch.tensor([[TRACE_DUMMY_TGT]], dtype=torch.float32), dtype=ttnn.float32, device=mesh)
+            dev_dt = dit_tensor.from_torch(torch.tensor([[TRACE_DUMMY_DT]], dtype=torch.float32), dtype=ttnn.float32, device=mesh)
+            owned.extend([onehot, dev_prompt_emb, dev_ref_emb, dev_zero, dev_lat, dev_tfed, dev_tgt, dev_dt])
+
+            def step_fn():
+                noise = model.forward_hoisted(dev_lat, dev_ref_emb, dev_prompt_emb, dev_tfed, dev_tgt, dev_zero, ropes, onehot, plan)
+                upd = ttnn.typecast(ttnn.add(ttnn.typecast(dev_lat, ttnn.float32), ttnn.multiply(noise, dev_dt)), ttnn.bfloat16)
+                ttnn.copy(upd, dev_lat)
+                ttnn.deallocate(noise)
+                ttnn.deallocate(upd)
+                return dev_lat
+
+            # Warm up ALL tiers before capturing ANY trace so zero JIT allocations occur while a trace is active
+            for tkey in slot_tiers:
+                w_key = (h_tok, w_tok, n_ref, L, tkey)
+                if w_key not in warmed_shapes:
+                    install_fast_transformer(model, arch, TIER_SPECS[tkey], kbank=kbank)
+                    _ = step_fn()
+                    ttnn.synchronize_device(mesh)
+                    warmed_shapes.add(w_key)
+
+            for tkey in slot_tiers:
+                install_fast_transformer(model, arch, TIER_SPECS[tkey], kbank=kbank)
+                tid = ttnn.begin_trace_capture(mesh, cq_id=0)
+                try:
+                    step_fn()
+                finally:
+                    ttnn.end_trace_capture(mesh, tid, cq_id=0)
+                ttnn.synchronize_device(mesh)
+                tids[tkey] = tid
+
+            return dict(
+                tids=tids,
+                dev_prompt_emb=dev_prompt_emb,
+                dev_ref_emb=dev_ref_emb,
+                dev_lat=dev_lat,
+                dev_tfed=dev_tfed,
+                dev_tgt=dev_tgt,
+                dev_dt=dev_dt,
+                owned_tensors=owned,
+            )
+        except Exception:
+            for tid in tids.values():
+                try:
+                    ttnn.release_trace(mesh, tid)
+                except Exception:
+                    pass
+            for t_ in owned:
+                if t_ is not None and t_.is_allocated():
+                    ttnn.deallocate(t_)
+            ttnn.synchronize_device(mesh)
+            raise
 
     owns_slot_temp = trace_cache is None
-    if trace_cache is not None:
-        slot, trace_hit = trace_cache.get_or_build(slot_key, _build_slot)
-        h_tfed, h_tgt, h_dt = trace_cache.get_host_schedule(sig)
-    else:
-        slot = _build_slot()
-        trace_hit = False
-        import h3_cardpics_r1 as r1
-        h_tfed = [dit_tensor.from_torch(torch.tensor([[r1.fed_timestep(sig[k])]], dtype=torch.float32), dtype=ttnn.float32, on_host=True) for k in range(n_steps)]
-        h_tgt = [dit_tensor.from_torch(torch.tensor([[r1.fed_timestep(sig[k + 1])]], dtype=torch.float32), dtype=ttnn.float32, on_host=True) for k in range(n_steps)]
-        h_dt = [dit_tensor.from_torch(torch.tensor([[sig[k + 1] - sig[k]]], dtype=torch.float32), dtype=ttnn.float32, on_host=True) for k in range(n_steps)]
+    try:
+        if trace_cache is not None:
+            slot, trace_hit = trace_cache.get_or_build(slot_key, _build_slot)
+            h_tfed, h_tgt, h_dt = trace_cache.get_host_schedule(sig)
+        else:
+            slot = _build_slot()
+            trace_hit = False
+            import h3_cardpics_r1 as r1
+            h_tfed = [dit_tensor.from_torch(torch.tensor([[r1.fed_timestep(sig[k])]], dtype=torch.float32), dtype=ttnn.float32, on_host=True) for k in range(n_steps)]
+            h_tgt = [dit_tensor.from_torch(torch.tensor([[r1.fed_timestep(sig[k + 1])]], dtype=torch.float32), dtype=ttnn.float32, on_host=True) for k in range(n_steps)]
+            h_dt = [dit_tensor.from_torch(torch.tensor([[sig[k + 1] - sig[k]]], dtype=torch.float32), dtype=ttnn.float32, on_host=True) for k in range(n_steps)]
 
-    if trace_hit:
-        ttnn.copy(new_prompt_emb, slot["dev_prompt_emb"])
-        if new_ref_emb is not None:
-            ttnn.copy(new_ref_emb, slot["dev_ref_emb"])
-    ttnn.deallocate(new_prompt_emb)
-    if new_ref_emb is not None:
-        ttnn.deallocate(new_ref_emb)
+        if trace_hit:
+            ttnn.copy(new_prompt_emb, slot["dev_prompt_emb"])
+            if new_ref_emb is not None:
+                ttnn.copy(new_ref_emb, slot["dev_ref_emb"])
+    finally:
+        if new_prompt_emb is not None and new_prompt_emb.is_allocated():
+            ttnn.deallocate(new_prompt_emb)
+        if new_ref_emb is not None and new_ref_emb.is_allocated():
+            ttnn.deallocate(new_ref_emb)
 
     h_init = dit_tensor.from_torch(prep["latents"], on_host=True)
     ttnn.copy_host_to_device_tensor(h_init, slot["dev_lat"])
     ttnn.synchronize_device(mesh)
     setup_s = time.perf_counter() - t_setup0
 
+    z_dev = out_nhwc = u8_dev = None
     try:
         t_den0 = time.perf_counter()
         tids = slot["tids"]
@@ -780,20 +797,35 @@ def run_fast_denoise_and_decode(
         # 100% On-device BN denorm + unpatchify (2.72 ms!) -> 518ms/56dB Eager Conv3d VAE -> on-device uint8 D2H!
         t_vae0 = time.perf_counter()
         z_dev = vae.preprocess_and_unpatchify(slot["dev_lat"], height=h_img // LATENT_DOWNSAMPLE, width=w_img // LATENT_DOWNSAMPLE)
-        out_nhwc = vae.forward(z_dev, traced=False)
+        try:
+            out_nhwc = vae.forward(z_dev, traced=False)
+        except RuntimeError as exc:
+            if "Out of Memory" not in str(exc) or trace_cache is None:
+                raise
+            # High-res (e.g. 3K) VAE decode hit fragmented banks while transformer trace slot was pinned:
+            # release cached trace slot to reclaim contiguous DRAM and retry VAE decode once.
+            trace_cache.clear()
+            gc.collect()
+            out_nhwc = vae.forward(z_dev, traced=False)
         ttnn.deallocate(z_dev)
+        z_dev = None
         u8_dev = ondev_postprocess_uint8(out_nhwc)
         ttnn.deallocate(out_nhwc)
+        out_nhwc = None
         u8_np = ttnn.to_torch(u8_dev).squeeze(0).numpy()[:h_img, :w_img, :RGB_CHANNELS]
         ttnn.deallocate(u8_dev)
+        u8_dev = None
         ttnn.synchronize_device(mesh)
         vae_s = time.perf_counter() - t_vae0
     finally:
+        for t_ in (z_dev, out_nhwc, u8_dev):
+            if t_ is not None and t_.is_allocated():
+                ttnn.deallocate(t_)
         if owns_slot_temp:
             for tid in slot["tids"].values():
                 ttnn.release_trace(mesh, tid)
             for t_ in slot["owned_tensors"]:
-                if t_ is not None:
+                if t_ is not None and t_.is_allocated():
                     ttnn.deallocate(t_)
             ttnn.synchronize_device(mesh)
 
@@ -887,8 +919,23 @@ def build_fast_vae_decoder(mesh, vae_state_dict: dict, conv3d_blockings: dict | 
     return vae
 
 
+def _safe_tile_reshape(x: ttnn.Tensor, target_shape: list[int], width_dim: int) -> tuple[ttnn.Tensor, bool]:
+    """Reshape tiled 4D tensor without triggering ttnn 0.81.1 tiled_reshape DRAM leak when width % 32 != 0.
+
+    Returns (reshaped_tile_tensor, allocated_new) so callers can explicitly deallocate when allocated_new is True.
+    """
+    if width_dim % TILE_SIZE == 0:
+        return x.reshape(target_shape), False
+    x_rm = ttnn.to_layout(x, ttnn.ROW_MAJOR_LAYOUT) if x.layout != ttnn.ROW_MAJOR_LAYOUT else x
+    x_view = x_rm.reshape(target_shape)
+    x_tile = ttnn.to_layout(x_view, ttnn.TILE_LAYOUT)
+    if x_rm is not x and x_rm.is_allocated():
+        ttnn.deallocate(x_rm)
+    return x_tile, True
+
+
 def patch_gn_welford_pristine(vae_mod, arch):
-    """Patch GroupNorm modules to Welford + HiFi4/FP32 + gx<=8 (pristine 56 dB PSNR) + in-place SiLU."""
+    """Patch GroupNorm (Welford HiFi4/FP32 + in-place SiLU) and VaeAttention with leak-free non-32-W reshape."""
     import h3_cardpics_r1 as r1
     kc_gn = ttnn.init_device_compute_kernel_config(
         arch,
@@ -900,8 +947,9 @@ def patch_gn_welford_pristine(vae_mod, arch):
         if hasattr(m, "core_grid") and hasattr(m, "num_virtual_cols") and hasattr(m, "forward"):
             def make_welf_fwd(mod):
                 def welf_fwd(x, num_out_blocks=-1, compute_kernel_config=None):
-                    b, h, w, c = x.shape
-                    ht = (int(h) * int(w) + TILE_SIZE - 1) // TILE_SIZE
+                    del compute_kernel_config
+                    b, h, w, c = (int(d) for d in x.shape)
+                    ht = (h * w + TILE_SIZE - 1) // TILE_SIZE
                     nvc = max(1, int(mod.num_virtual_cols))
                     chosen = ttnn.CoreGrid(x=1, y=1)
                     best_cores = 0
@@ -914,8 +962,8 @@ def patch_gn_welford_pristine(vae_mod, arch):
                             if vr <= ht and ht % vr == 0 and gx * gy > best_cores:
                                 best_cores = gx * gy
                                 chosen = ttnn.CoreGrid(x=gx, y=gy)
-                    x4 = x.reshape([b, 1, w * h, c])
-                    y = ttnn.group_norm(
+                    x4, x4_owned = _safe_tile_reshape(x, [b, 1, w * h, c], width_dim=w)
+                    y_raw = ttnn.group_norm(
                         x4,
                         weight=mod.weight.data,
                         bias=mod.bias.data,
@@ -929,23 +977,71 @@ def patch_gn_welford_pristine(vae_mod, arch):
                         use_welford=True,
                         compute_kernel_config=kc_gn,
                     )
-                    y = y.reshape([b, h, w, c])
+                    if x4_owned and x4.is_allocated():
+                        ttnn.deallocate(x4)
                     if mod.activation_fn == "silu":
-                        ttnn.silu(y, output_tensor=y)
+                        ttnn.silu(y_raw, output_tensor=y_raw)
+                    y, y_owned = _safe_tile_reshape(y_raw, [b, h, w, c], width_dim=w)
+                    if y_owned and y_raw.is_allocated():
+                        ttnn.deallocate(y_raw)
                     return y
                 return welf_fwd
             m.forward = make_welf_fwd(m)
+        elif hasattr(m, "to_qkv") and hasattr(m, "to_out") and hasattr(m, "_sdpa_program_config") and getattr(m, "_ccl_manager", None) is None:
+            # Patch single-card VaeAttention so non-32-aligned W (e.g. ref images at H/8 x W/8) avoids tiled_reshape leak
+            def make_attn_fwd(mod):
+                def attn_fwd(x):
+                    identity = x
+                    xn = mod.norm.forward(x)
+                    q, k, v = mod.to_qkv.forward(xn, compute_kernel_config=mod._mm_compute_kernel_config)
+                    ttnn.deallocate(xn)
+                    n, h, w, c = (int(d) for d in q.shape)
+                    q4, q_own = _safe_tile_reshape(q, [n, 1, h * w, c], width_dim=w)
+                    k4, k_own = _safe_tile_reshape(k, [n, 1, h * w, c], width_dim=w)
+                    v4, v_own = _safe_tile_reshape(v, [n, 1, h * w, c], width_dim=w)
+                    if q_own:
+                        ttnn.deallocate(q)
+                    if k_own:
+                        ttnn.deallocate(k)
+                    if v_own:
+                        ttnn.deallocate(v)
+                    sdpa_out = ttnn.transformer.scaled_dot_product_attention(
+                        q4,
+                        k4,
+                        v4,
+                        is_causal=False,
+                        program_config=mod._sdpa_program_config,
+                        compute_kernel_config=mod._sdpa_compute_kernel_config,
+                    )
+                    ttnn.deallocate(q4)
+                    ttnn.deallocate(k4)
+                    ttnn.deallocate(v4)
+                    proj = mod.to_out.forward(sdpa_out, compute_kernel_config=mod._mm_compute_kernel_config)
+                    ttnn.deallocate(sdpa_out)
+                    proj4, p_own = _safe_tile_reshape(proj, [n, h, w, c], width_dim=w)
+                    if p_own:
+                        ttnn.deallocate(proj)
+                    res = ttnn.add(proj4, identity)
+                    ttnn.deallocate(proj4)
+                    return res
+                return attn_fwd
+            m.forward = make_attn_fwd(m)
 
 
 def ondev_postprocess_uint8(out_nhwc: ttnn.Tensor) -> ttnn.Tensor:
-    """Exact on-device mirror of f3h.postprocess (96.5 dB match, zero CPU float math)."""
+    """Exact on-device mirror of f3h.postprocess (96.5 dB match, zero CPU float math, leak-free)."""
     x = ttnn.multiply(out_nhwc, DENORM_HALF)
     x = ttnn.add(x, DENORM_HALF, output_tensor=x)
-    x = ttnn.clamp(x, min=CLAMP_MIN, max=CLAMP_MAX)
-    x = ttnn.typecast(x, ttnn.float32)
-    x = ttnn.multiply(x, UINT8_SCALE, output_tensor=x)
-    x = ttnn.round(x)
-    return ttnn.typecast(x, ttnn.uint8)
+    x_clamped = ttnn.clamp(x, min=CLAMP_MIN, max=CLAMP_MAX)
+    ttnn.deallocate(x)
+    x_f32 = ttnn.typecast(x_clamped, ttnn.float32)
+    ttnn.deallocate(x_clamped)
+    x_f32 = ttnn.multiply(x_f32, UINT8_SCALE, output_tensor=x_f32)
+    x_rounded = ttnn.round(x_f32)
+    ttnn.deallocate(x_f32)
+    u8 = ttnn.typecast(x_rounded, ttnn.uint8)
+    ttnn.deallocate(x_rounded)
+    return u8
 
 
 def _vit_fit_dims(w: int, h: int, max_area: int = PUP_MAX_REF_AREA) -> tuple[int, int]:

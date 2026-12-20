@@ -15,7 +15,7 @@
       "title": "SMART PROMPT BUILDER (9B AI Helper -> FLUX 3)",
       "properties": {},
       "widgets_values": [
-        "Use this when you only have a quick 5-word idea!\n\n1. Type a short idea in 'TT FLUX 3 9B Prompt Upsampler' (left).\n2. Click Queue: the 9B AI expands it into a rich photo description (~13s), then FLUX 3 renders it.\n3. MAGIC TRICK: Keep the short idea unchanged, tweak the seed or switch profile from 'direct10' (5.3s) to 'ultra' (9.2s), and click Queue again — ComfyUI CACHES the expanded prompt so it skips the 13s step and renders in 5-9s!"
+        "Use this ONLY for short 5-30 word T2I ideas!\n\n1. Type a short idea prefixed with 'TARGET CANVAS: 16:9\\n' in 'TT FLUX 3 9B Prompt Upsampler' (left).\n2. max_new_tokens is set to 512 (default 256 truncates mid-sentence!).\n3. Click Queue: the 9B AI expands it into rich FLUX 3 prose, then FLUX 3 renders it.\n4. CACHE TRICK: Keep the short idea unchanged, tweak the seed or switch profile from direct10 (5.4s) to ultra (9.4s), and Queue again — ComfyUI skips the 9B step!\n5. TIP: Turn PUP OFF (use Workflow 03 directly) for Multi-Ref I2I — hand-crafted I2I prompts beat PUP on strict face/garment identity."
       ],
       "color": "#233",
       "bgcolor": "#355"
@@ -39,9 +39,9 @@
       ],
       "properties": {"Node name for S&R": "TTFlux3UpsamplePrompt"},
       "widgets_values": [
-        "a cozy glass greenhouse full of glowing orchids in a snowy forest at night",
-        220,
-        262144,
+        "TARGET CANVAS: 16:9\na cozy glass greenhouse full of glowing orchids in a snowy forest at night",
+        512,
+        "Auto — Smart Safe (768² for 1-4 square, 512² for 5+ or wide) [Default]",
         "http://127.0.0.1:8199",
         180
       ]
@@ -68,15 +68,15 @@
       "properties": {"Node name for S&R": "TTFlux3Generate"},
       "widgets_values": [
         "",
-        "direct10 — Fast Draft (10 steps, ~5.3s 2K / 2.4s 1K)",
+        "ultra — Best Quality (16 steps, ~9.2s 2K) [Default]",
         "2K Widescreen 16:9 (2048x1120) [Default]",
         2601,
         "randomize",
         false,
         2048,
         1120,
-        256,
-        262144,
+        512,
+        "Auto — Smart Safe (768² for 1-4 square, 512² for 5+ or wide) [Default]",
         "http://127.0.0.1:8199",
         180
       ]

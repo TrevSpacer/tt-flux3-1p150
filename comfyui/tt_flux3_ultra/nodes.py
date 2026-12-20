@@ -41,6 +41,8 @@ RESOLUTION_PRESETS: dict[str, tuple[int, int] | None] = {
     "2K Square 1:1 (1536x1536)":                (1536, 1536),
     "2K Cinema 21:9 (2304x992)":                (2304, 992),
     "2K Classic 4:3 (1792x1344)":               (1792, 1344),
+    "QHD 16:9 Max Multi-Ref (2560x1440)":       (2560, 1440),
+    "3K Wide Pure T2I Only (3072x1536)":        (3072, 1536),
     "1K Square Fast (1024x1024)":               (1024, 1024),
     "1K Widescreen Fast (1280x720)":            (1280, 720),
     "1K Portrait Fast (720x1280)":              (720, 1280),
@@ -58,16 +60,37 @@ DIM_STEP_PX = 16
 DEFAULT_SEED = 2601
 MAX_SEED = 2_147_483_647
 
-DEFAULT_PUP_MAX_NEW = 256
+DEFAULT_PUP_MAX_NEW = 512
 MIN_PUP_MAX_NEW = 16
 MAX_PUP_MAX_NEW = 1024
 PUP_STEP = 16
 
-DEFAULT_REF_AREA = 262_144
-MIN_REF_AREA = 65_536
-MAX_REF_AREA = 1_048_576
+REF_AREA_256 = 65_536
+REF_AREA_512 = 262_144
+REF_AREA_768 = 589_824
+REF_AREA_1MP = 1_048_576
+DEFAULT_REF_AREA = REF_AREA_512
+MIN_REF_AREA = REF_AREA_256
+MAX_REF_AREA = REF_AREA_1MP
 REF_AREA_STEP = 16_384
 MAX_REFS = 10
+
+AUTO_REF_AREA_LABEL = "Auto — Smart Safe (768² for 1-4 square, 512² for 5+ or wide) [Default]"
+REF_AREA_TABLE: tuple[tuple[int | None, str], ...] = (
+    (None,         AUTO_REF_AREA_LABEL),
+    (REF_AREA_768, "768² Sharp Pro (589,824 — 1-4 square refs, +30% sharp)"),
+    (REF_AREA_1MP, "1MP Hero Macro (1,048,576 — 1-2 square refs)"),
+    (REF_AREA_512, "512² Standard / Wide-Safe (262,144 — 5-10 or 16:9 refs)"),
+    (REF_AREA_256, "256² Fast Low-Token (65,536 — draft only)"),
+)
+REF_AREA_LABELS = [label for _, label in REF_AREA_TABLE]
+REF_AREA_LABEL_TO_INT = {label: val for val, label in REF_AREA_TABLE}
+DEFAULT_REF_AREA_LABEL = REF_AREA_LABELS[0]
+
+AUTO_SHARP_MAX_REFS = 4
+AUTO_SQUARE_MAX_ASPECT = 1.35
+QHD_PIXEL_THRESHOLD = 3_000_000
+AUTO_QHD_SHARP_MAX_REFS = 1
 
 DEFAULT_TIMEOUT_S = 180
 MIN_TIMEOUT_S = 15
@@ -97,6 +120,65 @@ def resolve_dimensions(resolution: str, custom_width: int, custom_height: int) -
             return dims
         return int(custom_width), int(custom_height)
     raise ValueError(f"unknown resolution preset {resolution!r}; choose from {RESOLUTION_LABELS}")
+
+
+def _inspect_ref_tensors(images: list[torch.Tensor | None] | None) -> tuple[int, bool]:
+    """Return (total_ref_count, has_wide_or_tall_ref) across optional 3D/4D ComfyUI IMAGE tensors."""
+    count = 0
+    has_wide = False
+    for tensor in images or []:
+        if tensor is None:
+            continue
+        if tensor.ndim == COMFY_IMAGE_NDIM:
+            b, h, w = int(tensor.shape[0]), int(tensor.shape[1]), int(tensor.shape[2])
+            count += b
+        elif tensor.ndim == SINGLE_IMAGE_NDIM:
+            h, w = int(tensor.shape[0]), int(tensor.shape[1])
+            count += 1
+        else:
+            continue
+        short_side = max(1, min(h, w))
+        if max(h, w) / short_side > AUTO_SQUARE_MAX_ASPECT:
+            has_wide = True
+    return count, has_wide
+
+
+def resolve_ref_area(
+    ref_area: str | int,
+    images: list[torch.Tensor | None] | None = None,
+    width: int = DEFAULT_WIDTH,
+    height: int = DEFAULT_HEIGHT,
+) -> int:
+    """Map a ref_area preset label (including Auto — Smart Safe) or legacy integer to a safe pixel area."""
+    if isinstance(ref_area, int) and not isinstance(ref_area, bool):
+        val = ref_area
+    elif isinstance(ref_area, str):
+        key = ref_area.strip()
+        if key == AUTO_REF_AREA_LABEL or key.lower() == "auto":
+            n_refs, has_wide = _inspect_ref_tensors(images)
+            if n_refs == 0:
+                return REF_AREA_512
+            is_qhd = (int(width) * int(height)) >= QHD_PIXEL_THRESHOLD
+            max_sharp = AUTO_QHD_SHARP_MAX_REFS if is_qhd else AUTO_SHARP_MAX_REFS
+            if has_wide or n_refs > max_sharp:
+                return REF_AREA_512
+            return REF_AREA_768
+        if key in REF_AREA_LABEL_TO_INT:
+            mapped = REF_AREA_LABEL_TO_INT[key]
+            assert mapped is not None
+            return mapped
+        try:
+            val = int(key)
+        except ValueError as exc:
+            raise ValueError(
+                f"unknown ref_area {ref_area!r}; choose from {REF_AREA_LABELS} or an integer in [{MIN_REF_AREA}, {MAX_REF_AREA}]"
+            ) from exc
+    else:
+        raise ValueError(f"ref_area must be a preset string or int, got {type(ref_area).__name__}")
+
+    if not (MIN_REF_AREA <= val <= MAX_REF_AREA):
+        raise ValueError(f"ref_area must be in [{MIN_REF_AREA}, {MAX_REF_AREA}], got {val}")
+    return val
 
 
 def validate_generate_args(
@@ -223,7 +305,7 @@ class TTFlux3Generate:
                     "BOOLEAN",
                     {
                         "default": False,
-                        "tooltip": "Turn ON if you only typed a short idea (adds ~13s on-card 9B prompt expansion).",
+                        "tooltip": "Turn ON only for short 5-30w T2I ideas (uses 512 tokens). Keep OFF for detailed prompts, BBox JSON, and ALL I2I/Multi-Ref!",
                     },
                 ),
             },
@@ -231,6 +313,7 @@ class TTFlux3Generate:
                 "ref_image_1": ("IMAGE", {"tooltip": "Optional I2I reference image (or ImageBatch up to 10 refs)"}),
                 "ref_image_2": ("IMAGE", {"tooltip": "Optional 2nd I2I reference image"}),
                 "ref_image_3": ("IMAGE", {"tooltip": "Optional 3rd I2I reference image"}),
+                "ref_image_4": ("IMAGE", {"tooltip": "Optional 4th I2I reference image (e.g. Face A + Traits B + Style 1 + Style 2)"}),
                 "width": (
                     "INT",
                     {
@@ -253,11 +336,20 @@ class TTFlux3Generate:
                 ),
                 "pup_max_new_tokens": (
                     "INT",
-                    {"default": DEFAULT_PUP_MAX_NEW, "min": MIN_PUP_MAX_NEW, "max": MAX_PUP_MAX_NEW, "step": PUP_STEP},
+                    {
+                        "default": DEFAULT_PUP_MAX_NEW,
+                        "min": MIN_PUP_MAX_NEW,
+                        "max": MAX_PUP_MAX_NEW,
+                        "step": PUP_STEP,
+                        "tooltip": "Default 512 prevents mid-sentence truncation when auto_upsample is ON.",
+                    },
                 ),
                 "ref_area": (
-                    "INT",
-                    {"default": DEFAULT_REF_AREA, "min": MIN_REF_AREA, "max": MAX_REF_AREA, "step": REF_AREA_STEP},
+                    REF_AREA_LABELS,
+                    {
+                        "default": DEFAULT_REF_AREA_LABEL,
+                        "tooltip": "Auto picks 768² (+30% sharp) for 1-4 square refs and 512² for 5+ refs or 16:9 wide refs (prevents L1_SMALL OOM).",
+                    },
                 ),
                 "server_url": (
                     "STRING",
@@ -289,16 +381,19 @@ class TTFlux3Generate:
         ref_image_1=None,
         ref_image_2=None,
         ref_image_3=None,
+        ref_image_4=None,
         width: int = DEFAULT_WIDTH,
         height: int = DEFAULT_HEIGHT,
         pup_max_new_tokens: int = DEFAULT_PUP_MAX_NEW,
-        ref_area: int = DEFAULT_REF_AREA,
+        ref_area: str | int = DEFAULT_REF_AREA_LABEL,
         server_url: str = DEFAULT_SERVER_URL,
         timeout_s: int = DEFAULT_TIMEOUT_S,
     ):
         eff_w, eff_h = resolve_dimensions(resolution, width, height)
         profile_key = validate_generate_args(prompt, profile, eff_w, eff_h, int(pup_max_new_tokens))
-        ref_b64 = comfy_images_to_b64_list([ref_image_1, ref_image_2, ref_image_3])
+        ref_inputs = [ref_image_1, ref_image_2, ref_image_3, ref_image_4]
+        eff_ref_area = resolve_ref_area(ref_area, ref_inputs, eff_w, eff_h)
+        ref_b64 = comfy_images_to_b64_list(ref_inputs)
         payload: dict = {
             "prompt": prompt,
             "profile": profile_key,
@@ -307,7 +402,7 @@ class TTFlux3Generate:
             "seed": int(seed),
             "auto_upsample": bool(auto_upsample),
             "pup_max_new_tokens": int(pup_max_new_tokens),
-            "ref_area": int(ref_area),
+            "ref_area": eff_ref_area,
         }
         if ref_b64:
             payload["ref_b64"] = ref_b64
@@ -337,16 +432,26 @@ class TTFlux3UpsamplePrompt:
                 ),
                 "max_new_tokens": (
                     "INT",
-                    {"default": DEFAULT_PUP_MAX_NEW, "min": MIN_PUP_MAX_NEW, "max": MAX_PUP_MAX_NEW, "step": PUP_STEP},
+                    {
+                        "default": DEFAULT_PUP_MAX_NEW,
+                        "min": MIN_PUP_MAX_NEW,
+                        "max": MAX_PUP_MAX_NEW,
+                        "step": PUP_STEP,
+                        "tooltip": "Default 512 avoids mid-sentence truncation. Prepend 'TARGET CANVAS: 16:9\\n' for widescreen framing.",
+                    },
                 ),
             },
             "optional": {
-                "ref_image_1": ("IMAGE", {"tooltip": "Optional I2I reference image for vision-grounded upsampling"}),
+                "ref_image_1": ("IMAGE", {"tooltip": "Optional I2I reference image (hand-crafted I2I prompts beat PUP for strict identity)"}),
                 "ref_image_2": ("IMAGE", {"tooltip": "Optional 2nd reference image"}),
                 "ref_image_3": ("IMAGE", {"tooltip": "Optional 3rd reference image"}),
+                "ref_image_4": ("IMAGE", {"tooltip": "Optional 4th reference image"}),
                 "ref_area": (
-                    "INT",
-                    {"default": DEFAULT_REF_AREA, "min": MIN_REF_AREA, "max": MAX_REF_AREA, "step": REF_AREA_STEP},
+                    REF_AREA_LABELS,
+                    {
+                        "default": DEFAULT_REF_AREA_LABEL,
+                        "tooltip": "Auto picks 768² for 1-4 square refs and 512² for 5+ or wide refs.",
+                    },
                 ),
                 "server_url": (
                     "STRING",
@@ -375,7 +480,8 @@ class TTFlux3UpsamplePrompt:
         ref_image_1=None,
         ref_image_2=None,
         ref_image_3=None,
-        ref_area: int = DEFAULT_REF_AREA,
+        ref_image_4=None,
+        ref_area: str | int = DEFAULT_REF_AREA_LABEL,
         server_url: str = DEFAULT_SERVER_URL,
         timeout_s: int = DEFAULT_TIMEOUT_S,
     ):
@@ -385,11 +491,13 @@ class TTFlux3UpsamplePrompt:
             raise ValueError(
                 f"max_new_tokens must be in [{MIN_PUP_MAX_NEW}, {MAX_PUP_MAX_NEW}]"
             )
-        ref_b64 = comfy_images_to_b64_list([ref_image_1, ref_image_2, ref_image_3])
+        ref_inputs = [ref_image_1, ref_image_2, ref_image_3, ref_image_4]
+        eff_ref_area = resolve_ref_area(ref_area, ref_inputs)
+        ref_b64 = comfy_images_to_b64_list(ref_inputs)
         payload: dict = {
             "prompt": prompt,
             "max_new_tokens": int(max_new_tokens),
-            "ref_area": int(ref_area),
+            "ref_area": eff_ref_area,
         }
         if ref_b64:
             payload["ref_b64"] = ref_b64
