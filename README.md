@@ -2,9 +2,15 @@
 
 **Created by [TrevSpacer](https://github.com/TrevSpacer)** · Licensed under [Apache-2.0](LICENSE) · Target Hardware: **1× Tenstorrent Blackhole P150 (`MeshShape(1, 1)`)**
 
-**Live Links:** [GitHub Release `v1.0.0`](https://github.com/TrevSpacer/tt-flux3-1p150/releases/tag/v1.0.0) · [Hugging Face (`tt-model-catalog`)](https://huggingface.co/TrevSpacer/flux-3-image-klein_p150x1) · [`tt-metal` Show & Tell (#70654)](https://github.com/tenstorrent/tt-metal/discussions/70654) · [`tt-awesome` PR (#335)](https://github.com/tenstorrent/tt-awesome/pull/335) · [Upstream `tt-metal` Fix (#70656)](https://github.com/tenstorrent/tt-metal/pull/70656) · [Full Publication Record](docs/PUBLICATIONS.md)
+**Live Links:** [GitHub Release `v1.0.0`](https://github.com/TrevSpacer/tt-flux3-1p150/releases/tag/v1.0.0) · [Zero-Python C++20 Port (`cpp/`)](cpp/README.md) · [Hugging Face (`tt-model-catalog`)](https://huggingface.co/TrevSpacer/flux-3-image-klein_p150x1) · [`tt-metal` Show & Tell (#70654)](https://github.com/tenstorrent/tt-metal/discussions/70654) · [`tt-awesome` PR (#335)](https://github.com/tenstorrent/tt-awesome/pull/335) · [Upstream `tt-metal` Fix (#70656)](https://github.com/tenstorrent/tt-metal/pull/70656) · [Full Publication Record](docs/PUBLICATIONS.md)
 
-Run **all 6 FLUX 3 Image Klein models simultaneously resident on a single Blackhole P150 card** (`~19.8 GiB` allocated, **`~12.4 GiB` DRAM free**, zero CPU transformer compute at runtime, zero edits to upstream `tt_dit` or the `ttnn` wheel):
+> **New (2026-12-21) — Pure C++20 Zero-Python Runtime ([`cpp/`](cpp/README.md)):** Full 6-model C++20 / TT-Metalium port (`flux3d`, zero `libpython` linkage) with flat `mmap` `.ttflux3` pre-tilized weights, 6 custom Blackhole RISC-V kernels (including 32-core FP32 `bh_pup_gdn` and fused `bh_qkv_nrs_v2`), zero-`L1_SMALL` 100%-Conv3d VAE with `7.0 ms` coalesced D2H, and quality-gated `BFP4` middle MLPs on 9B PUP:
+> - **`5.94 s`** 6-model cold load (vs. `~140 s` Python) · **`14.1 GiB` FREE DRAM** (`+1.5 GiB`)
+> - **`9.16 s`** 2K `ultra` (`39.04 dB` Deep Stars) · **`9.995 s`** 2K `ultra_exact` · **`8.49 s`** `fast16` · **`5.51 s`** `direct10` · **`2.46 s`** 1K `direct10`
+> - **`38.0 tok/s` (`26.3 ms/tok`)** on-card 9B PUP (`6.2–6.5 s` T2I/I2I, **`2.05×` faster** than Python) · **`15.36 s`** end-to-end `auto_upsample` + 2K `ultra`
+> - Drop-in `:8199` HTTP/1.1 API (`GET /health` in `0.6 ms` during generation) — works unchanged with all ComfyUI nodes & workflows.
+
+Run **all 6 FLUX 3 Image Klein models simultaneously resident on a single Blackhole P150 card** (Python Ultra-v2: `~19.8 GiB` allocated / `~12.4 GiB` free; **C++20 `flux3d`: `~18.3 GiB` allocated / `~14.1 GiB` free**, zero CPU transformer compute at runtime, zero edits to upstream `tt_dit` or the `ttnn` wheel):
 
 - **`3.8–4.0 s`** at `1024×1024` (1K, 16-step `ultra`)
 - **`9.3 s`** at `2048×1120` (2K, 16-step `ultra`, `setup_s = 0.001 s` on trace hit)
@@ -44,7 +50,7 @@ Run **all 6 FLUX 3 Image Klein models simultaneously resident on a single Blackh
 | **Deep Space Stars** | `23.47 s` | **`9.48 s`** (`37.94 dB / 0.9886`) | `10.26 s` (`38.25 dB`) | `8.47 s` | `~5.4 s` |
 | **1024×1024 (1K asset)** | — | **`3.81–4.01 s`** (`setup=0.001 s`) | — | `3.86 s` | `~2.4 s` |
 | **2K + 3 Custom Refs (12K+ tok)** | — | **`14.54 s`** (`31.64 dB / 0.9706`) | `15.16 s` (`31.78 dB`) | `13.75 s` | — |
-| **Live On-Card 9B PUP `auto_upsample`** | — | **T2I:** `16.51 s` PUP + `9.79 s` 2K | **1-Ref I2I:** `25.5 s` PUP + `~11.8 s` 2K | — | — |
+| **Live On-Card 9B PUP `auto_upsample`** | — | **C++20:** `6.0–6.5 s` PUP (`38 tok/s`) + `9.2 s` 2K (`15.36 s` total) · **Py:** `16.51 s` + `9.79 s` | **1-Ref I2I (C++20):** `6.24 s` PUP (`38 tok/s`) · **Py:** `25.5 s` | — | — |
 
 ### Multi-Reference I2I & On-Card PUP Showcase
 

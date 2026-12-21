@@ -416,7 +416,7 @@ class TTFlux3Generate:
 
 
 class TTFlux3UpsamplePrompt:
-    """Standalone on-card Qwen3.5-9B Prompt Upsampler (PUP) on tt01 (~13s)."""
+    """Standalone on-card Qwen3.5-9B Prompt Upsampler (PUP) on tt01 (~6-13s at 38 tok/s via C++20 flux3d)."""
 
     @classmethod
     def INPUT_TYPES(cls):
@@ -469,7 +469,7 @@ class TTFlux3UpsamplePrompt:
     FUNCTION = "upsample"
     CATEGORY = "Tenstorrent/FLUX3"
     DESCRIPTION = (
-        "Expands a short idea (with optional reference images) into a detailed photographic prompt on tt01 (~13s). "
+        "Expands a short idea (with optional reference images) into a detailed photographic prompt on tt01 (~6-13s at 38 tok/s via C++20 flux3d). "
         "Wire upsampled_prompt into TT FLUX 3 Ultra-v2 Generate to reuse across multiple seeds and profiles!"
     )
 

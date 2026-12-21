@@ -2,7 +2,7 @@
 
 **By [TrevSpacer](https://github.com/TrevSpacer)**
 
-Use the `tt-flux3-1p150` HTTP server directly inside ComfyUI with zero extra Python packages (`urllib` + ComfyUI's built-in `torch`, `numpy`, `PIL`).
+Use the `tt-flux3-1p150` HTTP server (either the drop-in **zero-Python C++20 `flux3d`** in [`cpp/`](../cpp/README.md) or Python `tt-flux3-server`) directly inside ComfyUI with zero extra Python packages (`urllib` + ComfyUI's built-in `torch`, `numpy`, `PIL`).
 
 ## 1. Install the Custom Nodes
 
