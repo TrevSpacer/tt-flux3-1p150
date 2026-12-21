@@ -9,3 +9,4 @@ bh_kernels/
 *.tensorbin
 *.safetensors
 .venv/
+*.ttflux3
