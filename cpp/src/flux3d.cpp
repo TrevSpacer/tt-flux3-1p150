@@ -256,7 +256,7 @@ static void handle_client(int fd, Flux3CppEngine* eng) {
 }
 
 int main(int argc, char** argv) {
-    std::string host = "192.168.2.11";
+    std::string host = "127.0.0.1";
     int port = 8199;
     bool warmup = false;
     EngineConfig cfg;

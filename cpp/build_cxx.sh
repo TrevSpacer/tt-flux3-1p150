@@ -3,7 +3,7 @@ set -euo pipefail
 SRC="$1"
 OUT="$2"
 shift 2 || true
-ROOT="/home/tt01/h3_f3/cpp_port"
+ROOT="${FLUX3_CPP_ROOT:-$(cd "$(dirname "$0")" && pwd)}"
 SDK="$ROOT/sdk/tt-metal"
 DEPS="$ROOT/sdk/deps"
 RT="$ROOT/runtime"

@@ -63,7 +63,7 @@ struct PupConfig {
     bool bfp4_mlp_lofi = true; // true = LoFi (155+75 us), false = HiFi2 (183+91 us)
     uint32_t tcap = 2560;      // persistent KV cache length (multiple of 32)
     bool load_vit = true;
-    std::string kernel_dir = "/home/tt01/h3_f3/cpp_port/kernels";
+    std::string kernel_dir = "./kernels";
 };
 
 struct PupMetrics {

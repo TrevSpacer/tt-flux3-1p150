@@ -45,7 +45,7 @@ public:
         uint32_t dim = 3072,
         uint32_t head_dim = 128,
         float eps = 1e-6f,
-        std::string kernel_dir = "/home/tt01/h3_f3/cpp_port/kernels")
+        std::string kernel_dir = "./kernels")
         : mesh_(mesh), dim_(dim), head_dim_(head_dim), kdir_(std::move(kernel_dir)) {
         if (!kdir_.empty() && kdir_.back() != '/') kdir_.push_back('/');
         auto g = mesh_->compute_with_storage_grid_size();

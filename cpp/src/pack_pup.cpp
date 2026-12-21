@@ -1,6 +1,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <iostream>
 #include <string>
@@ -30,8 +31,11 @@ static std::vector<float> pad_1d(const std::vector<float>& v, uint32_t align) {
 
 int main() {
     auto t0 = std::chrono::steady_clock::now();
-    const std::string st_path = "/home/tt01/models/flux3-image-klein-pup/model.safetensors";
-    const std::string out_dir = "/home/tt01/h3_f3/cpp_port/weights";
+    const char* env_pup = std::getenv("FLUX3_PUP_DIR");
+    const char* env_out = std::getenv("FLUX3_WEIGHTS_DIR");
+    const std::string pup_dir = (env_pup && *env_pup) ? env_pup : "./models/flux-3-image-klein-pup";
+    const std::string st_path = pup_dir + "/model.safetensors";
+    const std::string out_dir = (env_out && *env_out) ? env_out : "./weights";
     std::printf("Opening %s...\n", st_path.c_str());
     SafeTensorsReader st;
     st.add_file(st_path);

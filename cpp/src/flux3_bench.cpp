@@ -23,13 +23,13 @@ static std::vector<bfloat16> load_raw_bf16(const std::string& path) {
 int main(int argc, char** argv) {
     std::string mode = "bench";
     std::string te_overlay = "";
-    std::string out_dir = "/home/tt01/h3_f3/cpp_port/out";
+    std::string out_dir = "./out";
     bool no_pup = false;
     uint32_t pad_mult = 256;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
         if (a == "--mode" && i + 1 < argc) mode = argv[++i];
-        else if (a == "--te-bfp8") te_overlay = "/home/tt01/h3_f3/cpp_port/weights/flux3_textenc_mlp_bfp8.ttflux3";
+        else if (a == "--te-bfp8") te_overlay = "./weights/flux3_textenc_mlp_bfp8.ttflux3";
         else if (a == "--out" && i + 1 < argc) out_dir = argv[++i];
         else if (a == "--no-pup") no_pup = true;
         else if (a == "--pad-mult" && i + 1 < argc) pad_mult = std::stoul(argv[++i]);

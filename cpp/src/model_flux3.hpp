@@ -219,7 +219,7 @@ public:
         bool edge_xc_bfp8;
     };
 
-    explicit ModelFlux3(ttnn::MeshDevice* dev, std::string kernel_dir = "/home/tt01/h3_f3/cpp_port/kernels")
+    explicit ModelFlux3(ttnn::MeshDevice* dev, std::string kernel_dir = "./kernels")
         : dev_(dev), kbank_(dev, DIM, HD, 1e-6f, std::move(kernel_dir)) {}
 
     ~ModelFlux3() {

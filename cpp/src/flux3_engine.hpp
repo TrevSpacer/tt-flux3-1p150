@@ -59,11 +59,11 @@ inline DramStats query_dram(ttnn::MeshDevice* dev) {
 }
 
 struct EngineConfig {
-    std::string weights_dir = "/home/tt01/h3_f3/cpp_port/weights";
-    std::string kernel_dir  = "/home/tt01/h3_f3/cpp_port/kernels";
-    std::string te_tok_path = "/home/tt01/models/flux3-image-klein/text_encoder/tokenizer.json";
-    std::string pup_tok_path = "/home/tt01/models/flux3-image-klein-pup/tokenizer.json";
-    std::string pup_sys_path = "/home/tt01/models/flux3-image-klein-pup/system_prompts.json";
+    std::string weights_dir = "./weights";
+    std::string kernel_dir  = "./kernels";
+    std::string te_tok_path = "./models/flux-3-image-klein/text_encoder/tokenizer.json";
+    std::string pup_tok_path = "./models/flux-3-image-klein-pup/tokenizer.json";
+    std::string pup_sys_path = "./models/flux-3-image-klein-pup/system_prompts.json";
     std::string te_bfp8_overlay = ""; // non-empty overrides L8..31 MLP to BFP8 for PSNR gate
     bool load_pup = true;
     size_t l1_small_bytes = 0;

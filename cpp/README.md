@@ -44,19 +44,21 @@ Requires `clang++` (C++20), `tt-metal` `v0.81.1` headers + runtime shared libs (
 ldd build/flux3d build/flux3_bench | grep -i python   # must print nothing
 
 # 2. Pack flat pre-tilized .ttflux3 weights (one-time offline step)
-export TT_METAL_RUNTIME_ROOT=/home/tt01/h3_f3/cpp_port/runtime
+export TT_METAL_RUNTIME_ROOT="$(pwd)/runtime"
+export FLUX3_MODEL_DIR="$HOME/.cache/tt-flux3-1p150/models/flux-3-image-klein"
+export FLUX3_PUP_DIR="$HOME/.cache/tt-flux3-1p150/models/flux-3-image-klein-pup"
 ./build/pack_pup
 ./build/pack_flux3_all
 
 # 3. Run headless telemetry benchmark or launch HTTP server
 export TT_VISIBLE_DEVICES=0 TT_METAL_INSPECTOR=0
 ./build/flux3_bench --mode bench
-./build/flux3d --host 192.168.2.11 --port 8199 --warmup
+./build/flux3d --host 127.0.0.1 --port 8199 --warmup
 ```
 
-## Verified Live Silicon Performance (`tt01`, 1× Blackhole P150, All 6 Models Resident)
+## Verified Live Silicon Performance (1× Blackhole P150, All 6 Models Resident)
 
-| Workload (`http://192.168.2.11:8199`) | Python Ultra-v2 | **Pure C++20 (`flux3d`)** | Notes |
+| Workload (`:8199`) | Python Ultra-v2 | **Pure C++20 (`flux3d`)** | Notes |
 |---|---:|---:|---|
 | **Cold Load (all 6 models)** | `~140 s` (cold) / `14.2 s` (cache) | **`5.94 s`** (warm) / **`17.08 s`** (cold disk) | Zero-copy `mmap` `.ttflux3` |
 | **Free DRAM (all 6 resident)** | `12,633 MiB` | **`14,126 MiB`** (`+1.46 GiB`) | Flat across 20+ mixed requests |

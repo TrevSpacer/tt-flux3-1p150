@@ -3,6 +3,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <stdexcept>
@@ -579,8 +580,10 @@ static void merge_pup_lm_unified(const std::string& out_dir) {
 int main(int argc, char** argv) {
     std::string mode = (argc > 1) ? std::string(argv[1]) : "";
     auto t_all = std::chrono::steady_clock::now();
-    const std::string model_dir = "/home/tt01/models/flux3-image-klein";
-    const std::string out_dir   = "/home/tt01/h3_f3/cpp_port/weights";
+    const char* env_model = std::getenv("FLUX3_MODEL_DIR");
+    const char* env_out   = std::getenv("FLUX3_WEIGHTS_DIR");
+    const std::string model_dir = (env_model && *env_model) ? env_model : "./models/flux-3-image-klein";
+    const std::string out_dir   = (env_out && *env_out) ? env_out : "./weights";
 
     if (mode == "--only-transformer") {
         pack_transformer(model_dir, out_dir);

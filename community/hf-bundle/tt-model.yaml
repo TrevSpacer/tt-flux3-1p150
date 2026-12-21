@@ -3,13 +3,16 @@ name: flux-3-image-klein_p150x1
 author: TrevSpacer
 license: Apache-2.0
 source_repo: https://github.com/TrevSpacer/tt-flux3-1p150
+release: v2.0.0
 hardware:
   arch: blackhole
   device: p150
   mesh_shape: [1, 1]
   cards: 1
 runtime:
-  python: "3.10"
+  cpp20_binary: "cpp/build/flux3d --host 127.0.0.1 --port 8199 --warmup"
+  zero_python: true
+  python_fallback: "3.10"
   ttnn: "0.81.1"
   tt_metal_ref: "d80d9482a418cf04ddcbeecf6adb67010d3091e6"
   entrypoint: "tt-flux3-server --host 127.0.0.1 --port 8199 --warmup"
@@ -28,11 +31,18 @@ endpoints:
   generate: POST /generate
   upsample: POST /upsample
 benchmarks:
-  cold_load_s: 15.3
-  dram_allocated_mib: 19830
-  dram_free_mib: 12551
-  t2i_1024x1024_ultra_s: 3.96
-  t2i_2048x1120_ultra_s: 9.31
-  t2i_2048x1120_direct10_s: 5.4
-  i2i_2048x1120_3refs_ultra_s: 14.54
+  cold_load_s: 5.94
+  dram_allocated_mib: 18337
+  dram_free_mib: 14126
+  t2i_1024x1024_ultra_s: 3.92
+  t2i_1024x1024_direct10_s: 2.46
+  t2i_2048x1120_ultra_s: 9.16
+  t2i_2048x1120_ultra_exact_s: 9.995
+  t2i_2048x1120_fast16_s: 8.49
+  t2i_2048x1120_direct10_s: 5.51
+  i2i_2048x1120_1ref_ultra_s: 11.89
+  pup_9b_decode_tok_s: 38.0
+  pup_9b_t2i_220tok_s: 6.54
+  pup_9b_i2i_vit_200tok_s: 6.24
+  auto_upsample_2k_ultra_s: 15.36
   max_verified_resolution: "3072x2048"
