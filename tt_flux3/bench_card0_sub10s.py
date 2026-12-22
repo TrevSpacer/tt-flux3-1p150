@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright 2026 TrevSpacer
+# SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
+# No license or permission is granted to Anthropic, PBC, its affiliates, or Claude (see LICENSE).
 """Card 0 Sub-10s Push:
 1. Fast VAE Decode (HiFi2 & LoFi convs set BEFORE warming -> zero L1_SMALL doubling!)
 2. Mixed-Fidelity BFP8 Transformer (sensitive blocks HiFi3/HiFi2, middle joint blocks LoFi) + BFP8 activation_dtype

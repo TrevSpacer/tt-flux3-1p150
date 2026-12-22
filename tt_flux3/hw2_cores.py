@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright 2026 TrevSpacer
+# SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
+# No license or permission is granted to Anthropic, PBC, its affiliates, or Claude (see LICENSE).
 """hw2_cores.py -- rung M2 of h3-f3-hw2: the upsampler (prefill on the card + the B8 decode) and FLUX 3 at 2K with 6 refs co-resident on one P150, on the mesh the FLUX 3 engine opens.
 Each side runs with the other's weights resident and the other's trace released, and each must give the bits it gives alone. A measurement rung: nothing here reaches the live path.
 

@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright 2026 TrevSpacer
+# SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
+# No license or permission is granted to Anthropic, PBC, its affiliates, or Claude (see LICENSE).
 """h3_cardpics_r0.py -- R0 of the FLUX.2 klein 4B card port: the CPU baseline and the oracle tensors R1 is gated against. CPU only; no device is opened.
 
   <flux venv>/bin/python -I h3_cardpics_r0.py time   --prompt-file P --seed N --out-dir D [--ref IMG --ref-area N] [--repeat 2] [--W 1280 --H 704 --steps 4]

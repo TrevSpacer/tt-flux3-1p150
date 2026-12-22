@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright 2026 TrevSpacer
+# SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
+# No license or permission is granted to Anthropic, PBC, its affiliates, or Claude (see LICENSE).
 """pup_batch.py -- the upsampler's text decode, B prompts at a time on one P150 (rung M1 of h3-f3-hw): CardStep's ops through a batch-axis proxy, lockstep to the longest row, gated bit-equal to today's single-prompt card decode (R-F3-PUP-13, eye-approved in R-F3-PUP-16). A rung, not a deployment: nothing here is reached by the live path.
 
   python3 -I pup_batch.py --selftest                                                                         numpy only: the small model, every row against its own single-prompt chain

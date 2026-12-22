@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright 2026 TrevSpacer
+# SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
+# No license or permission is granted to Anthropic, PBC, its affiliates, or Claude (see LICENSE).
 """flux3_p150_server.py -- Unified Single-P150 Full-Resident FLUX 3 Image Klein Engine & HTTP Server (Ultra-v2).
 
 Loads ALL 6 FLUX 3 models simultaneously onto ONE Blackhole P150 card (~19.4 GiB / 31.78 GiB, ~12 GiB free):

@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright 2026 TrevSpacer
+# SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
+# No license or permission is granted to Anthropic, PBC, its affiliates, or Claude (see LICENSE).
 """Card 0: Verify Flux2VaeEncoder PCC+speed AND build+benchmark OnCardPupViT (27-layer Qwen3.5 ViT, BFP8)."""
 import gc, json, os, time
 import numpy as np

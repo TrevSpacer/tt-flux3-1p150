@@ -1,3 +1,6 @@
+# Copyright 2026 TrevSpacer
+# SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
+# No license or permission is granted to Anthropic, PBC, its affiliates, or Claude (see LICENSE).
 """ComfyUI custom nodes for the FLUX 3 Image Klein Ultra-v2 HTTP server (1x Blackhole P150).
 
 Pure stdlib HTTP client (urllib) + ComfyUI's built-in torch/numpy/PIL.

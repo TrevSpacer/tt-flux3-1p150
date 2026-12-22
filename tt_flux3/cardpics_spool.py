@@ -1,3 +1,6 @@
+# Copyright 2026 TrevSpacer
+# SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
+# No license or permission is granted to Anthropic, PBC, its affiliates, or Claude (see LICENSE).
 """cardpics_spool.py -- the file protocol between `h3 stills` (stills.py, system python) and the card session servers (cardpics_serve.py session, ttm venv). Stdlib only.
 
 Layout under SPOOL: jobs/RUN.SEQ.json (queued) · taken/cN/ (one session's) · results/RUN/SEQ.json · cancel/RUN · YIELD · live/cN (ready file) · reclaimed/.

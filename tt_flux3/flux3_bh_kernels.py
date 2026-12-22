@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright 2026 TrevSpacer
+# SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
+# No license or permission is granted to Anthropic, PBC, its affiliates, or Claude (see LICENSE).
 """flux3_bh_kernels.py -- Production Blackhole P150 (11x10) custom C++ ttnn.generic_op kernels for FLUX 3 Image Klein.
 
 Four JIT-compiled RISC-V Tensix device kernels (zero ttnn wheel rebuild, 0.99997-0.999999 PCC):

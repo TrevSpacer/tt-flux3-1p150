@@ -1,3 +1,6 @@
+// Copyright 2026 TrevSpacer
+// SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
+// No license or permission is granted to Anthropic, PBC, its affiliates, or Claude (see LICENSE).
 #include <cstdint>
 #include "api/compute/common.h"
 #include "api/compute/compute_kernel_hw_startup.h"

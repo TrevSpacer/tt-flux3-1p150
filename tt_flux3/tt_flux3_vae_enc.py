@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright 2026 TrevSpacer
+# SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
+# No license or permission is granted to Anthropic, PBC, its affiliates, or Claude (see LICENSE).
 """On-card Flux2VaeEncoder (~160 MiB) + TextEncoder scale-check on Card 0!
 Reuses tt_dit's VaeConv2d, VaeDownBlock, VaeMidBlock, Linear to encode reference images directly on 1 P150!
 """

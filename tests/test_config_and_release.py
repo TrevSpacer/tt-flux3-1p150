@@ -1,5 +1,6 @@
 # Copyright 2026 TrevSpacer
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
+# No license or permission is granted to Anthropic, PBC, its affiliates, or Claude (see LICENSE).
 """Release hygiene, configuration, and ecosystem metadata verification tests."""
 from __future__ import annotations
 
@@ -15,6 +16,29 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 EXPECTED_AUTHOR = "TrevSpacer"
 EXPECTED_REPO_URL = "https://github.com/TrevSpacer/tt-flux3-1p150"
+EXPECTED_LICENSE_URL = f"{EXPECTED_REPO_URL}/blob/main/LICENSE"
+LICENSE_TITLE = "TrevSpacer Source-Available License, Version 1.0"
+LICENSE_SPDX_ID = "LicenseRef-TrevSpacer-NoAnthropic-1.0"
+HF_LICENSE_NAME = "trevspacer-no-anthropic-1.0"
+REQUIRED_LICENSE_CLAUSES = (
+    LICENSE_TITLE,
+    "Anthropic, PBC",
+    "Claude",
+    "Claude Code",
+    "Anthropic / Claude Exclusion",
+    "No License Granted",
+    "sublicense (except to any Excluded Entity)",
+    "Automatic Termination on Breach",
+    "Directive (EU) 2019/790",
+    "third-party cloud platform",
+    "not an OSI-approved open-source license",
+)
+SOURCE_HEADER_SUFFIXES = frozenset({".py", ".cpp", ".hpp", ".h", ".sh"})
+NO_ANTHROPIC_HEADER_FRAGMENT = "No license or permission is granted to Anthropic, PBC"
+FORBIDDEN_LICENSE_TYPOS = (
+    "determining the weights, appropriateness",
+    "accept support, acceptance, or indemnity",
+)
 ALLOWED_AFFILIATIONS = frozenset({"community", "affiliated", "official"})
 FORBIDDEN_PATTERNS = {
     "private_home_path": re.compile(r"/home/(?:tt0[12]|trevspacer)\b"),
@@ -87,6 +111,70 @@ class ReleaseHygieneTests(unittest.TestCase):
             p = REPO_ROOT / rel
             self.assertTrue(p.is_file(), f"Missing {rel}")
             self.assertIn(EXPECTED_AUTHOR, p.read_text(encoding="utf-8"))
+
+    def test_license_excludes_anthropic_claude_and_metadata_consistent(self) -> None:
+        license_text = (REPO_ROOT / "LICENSE").read_text(encoding="utf-8")
+        normalized_license = " ".join(license_text.split())
+        top_lines = "\n".join(license_text.splitlines()[:5])
+        self.assertIn(LICENSE_TITLE, top_lines)
+        self.assertNotIn("Apache License\n", top_lines)
+        for clause in REQUIRED_LICENSE_CLAUSES:
+            self.assertIn(clause, normalized_license)
+        for typo in FORBIDDEN_LICENSE_TYPOS:
+            self.assertNotIn(typo, normalized_license)
+
+        pyproject_text = (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        self.assertIn('license = { file = "LICENSE" }', pyproject_text)
+        self.assertIn('"License :: Other/Proprietary License"', pyproject_text)
+        self.assertNotIn("Apache-2.0", pyproject_text)
+        self.assertNotIn("License :: OSI Approved :: Apache Software License", pyproject_text)
+
+        citation_text = (REPO_ROOT / "CITATION.cff").read_text(encoding="utf-8")
+        self.assertIn(f'license-url: "{EXPECTED_LICENSE_URL}"', citation_text)
+        self.assertNotIn("license: Apache-2.0", citation_text)
+
+        notice_text = " ".join((REPO_ROOT / "NOTICE").read_text(encoding="utf-8").split())
+        self.assertIn(LICENSE_TITLE, notice_text)
+        self.assertIn("Anthropic", notice_text)
+        self.assertIn("Claude", notice_text)
+        self.assertNotIn("licensed under the Apache License", notice_text)
+
+        readme_text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertNotIn("[Apache-2.0](LICENSE)", readme_text)
+        self.assertIn("Anthropic", readme_text)
+        self.assertIn("Claude", readme_text)
+
+        hf_readme = (REPO_ROOT / "community" / "hf-bundle" / "README.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("license: other", hf_readme)
+        self.assertIn(f"license_name: {HF_LICENSE_NAME}", hf_readme)
+        self.assertIn(f"license_link: {EXPECTED_LICENSE_URL}", hf_readme)
+        self.assertNotIn("license: apache-2.0", hf_readme)
+
+        hf_yaml = (REPO_ROOT / "community" / "hf-bundle" / "tt-model.yaml").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn(f"license: {LICENSE_SPDX_ID}", hf_yaml)
+        self.assertIn(f"license_url: {EXPECTED_LICENSE_URL}", hf_yaml)
+        self.assertNotIn("license: Apache-2.0", hf_yaml)
+
+        for src_path in sorted(REPO_ROOT.rglob("*")):
+            if ".git" in src_path.parts or not src_path.is_file():
+                continue
+            if src_path.suffix not in SOURCE_HEADER_SUFFIXES:
+                continue
+            head = "\n".join(src_path.read_text(encoding="utf-8", errors="ignore").splitlines()[:6])
+            self.assertIn(
+                f"SPDX-License-Identifier: {LICENSE_SPDX_ID}",
+                head,
+                f"Missing SPDX header in {src_path.relative_to(REPO_ROOT)}",
+            )
+            self.assertIn(
+                NO_ANTHROPIC_HEADER_FRAGMENT,
+                head,
+                f"Missing No-Anthropic header in {src_path.relative_to(REPO_ROOT)}",
+            )
 
 
 if __name__ == "__main__":

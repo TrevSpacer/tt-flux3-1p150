@@ -2,8 +2,12 @@ tt-flux3-1p150
 Copyright 2026 TrevSpacer (https://github.com/TrevSpacer)
 
 This repository contains original code, custom Blackhole C++ generic_op kernels,
-serving runtime, and ComfyUI custom nodes licensed under the Apache License,
-Version 2.0.
+serving runtime, docs, workflows, and ComfyUI custom nodes licensed under the
+TrevSpacer Source-Available License, Version 1.0
+(LicenseRef-TrevSpacer-NoAnthropic-1.0 — Apache-2.0 base with Anthropic / Claude
+Exclusion; see LICENSE). No license or permission of any kind is granted to
+Anthropic, PBC, its affiliates, or Claude, and no portion of this repository may
+be submitted to or processed through Anthropic or Claude.
 
 Third-Party Dependencies and Model Weights (NOT redistributed in this repository):
 - Tenstorrent TT-Metal / TT-NN / tt_dit:

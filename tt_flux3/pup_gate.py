@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright 2026 TrevSpacer
+# SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
+# No license or permission is granted to Anthropic, PBC, its affiliates, or Claude (see LICENSE).
 """pup_gate.py -- the numeric gates of the upsampler port, and the red control that proves each can fail. Numpy only: runs on Main in the selftest, on blackhole-host on real logits.
 
   python3 -I pup_gate.py compare REF.npz TEST.npz [--pcc 0.99] [--argmax 0.99] [--json]

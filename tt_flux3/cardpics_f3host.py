@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright 2026 TrevSpacer
+# SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
+# No license or permission is granted to Anthropic, PBC, its affiliates, or Claude (see LICENSE).
 """cardpics_f3host.py -- the host half of a FLUX 3 Image Klein card picture (plan h3-flux3-port P5): the 16-step Euler loop, the BN de-normalise + unpatchify, the card VAE.
 
   python3 -I cardpics_f3host.py --selftest          torch-free checks; the torch section runs where torch imports

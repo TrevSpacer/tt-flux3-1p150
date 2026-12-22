@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright 2026 TrevSpacer
+# SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
+# No license or permission is granted to Anthropic, PBC, its affiliates, or Claude (see LICENSE).
 """hw2_pipe.py -- the fast B1..B8 caption decode of FLUX 3's prompt rewrite, with the same tokens as the host-driven chain (hw2_prefill.decode).
 
 Three switches, each bit-exact against the chain (R-F3-DECSPEED-1..3):

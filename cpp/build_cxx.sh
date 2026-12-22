@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright 2026 TrevSpacer
+# SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
+# No license or permission is granted to Anthropic, PBC, its affiliates, or Claude (see LICENSE).
 set -euo pipefail
 SRC="$1"
 OUT="$2"

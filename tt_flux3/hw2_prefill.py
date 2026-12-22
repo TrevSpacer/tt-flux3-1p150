@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright 2026 TrevSpacer
+# SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
+# No license or permission is granted to Anthropic, PBC, its affiliates, or Claude (see LICENSE).
 """hw2_prefill.py -- the upsampler's prefill on one P150 (rung P1 of h3-f3-hw2): every prompt and reference token through the 32 language layers in one eager pass, the state read back to
 host RAM and handed to M1's batched decode through BatchStep.load_rows. A rung, not a deployment: nothing here is reached by the live path.
 

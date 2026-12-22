@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright 2026 TrevSpacer
+# SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
+# No license or permission is granted to Anthropic, PBC, its affiliates, or Claude (see LICENSE).
 """flux3_p150_fast.py -- Ultra-v2 Silicon-verified Blackhole P150 (11x10) fast transformer, VAE & PUP runtime for FLUX 3 Image Klein.
 
 Zero edits to tt_dit or the ttnn wheel. Provides:

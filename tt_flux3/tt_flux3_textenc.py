@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright 2026 TrevSpacer
+# SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
+# No license or permission is granted to Anthropic, PBC, its affiliates, or Claude (see LICENSE).
 """On-card Qwen3-VL-4B Text Encoder for FLUX 3 Image Klein (layers 0..31 only, BFP8 weights ~3.2 GiB DRAM, host embed_tokens lookup).
 Produces [1, L, 20480] BF16 prompt_embeds directly on the P150 device with zero CPU transformer compute!
 """

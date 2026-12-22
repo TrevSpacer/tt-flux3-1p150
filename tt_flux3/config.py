@@ -1,5 +1,6 @@
 # Copyright 2026 TrevSpacer
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
+# No license or permission is granted to Anthropic, PBC, its affiliates, or Claude (see LICENSE).
 """Central path and runtime configuration for tt-flux3-1p150.
 
 Resolves model weights, caches, and TT-Metal paths from environment variables

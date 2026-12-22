@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright 2026 TrevSpacer
+# SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
+# No license or permission is granted to Anthropic, PBC, its affiliates, or Claude (see LICENSE).
 """h3_anchor_gen.py -- ONE FLUX.2 klein 4B still, CPU. The parameterised form of anchor.py (its prompt and seed were literals; the call is the same).
 
   <flux venv>/bin/python -I h3_anchor_gen.py --prompt-file P --seed N --out STILL.png [--W 1280 --H 704 --steps 4 --cfg 1.0]

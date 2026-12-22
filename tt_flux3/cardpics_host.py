@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright 2026 TrevSpacer
+# SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
+# No license or permission is granted to Anthropic, PBC, its affiliates, or Claude (see LICENSE).
 """cardpics_host.py -- the host half of the batch-resident FLUX.2 klein card server (R2-R4), and the card-free checks that pin it to the R0 oracle.
 
   python3 -I cardpics_host.py --selftest                                  torch-free pure checks (the torch/ttnn sections run when those import; on blackhole-host inside the ttm venv they do)
