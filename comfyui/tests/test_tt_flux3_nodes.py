@@ -1,6 +1,5 @@
 # Copyright 2026 TrevSpacer
-# SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
-# No license or permission is granted to Anthropic, PBC, its affiliates, or Claude (see LICENSE).
+# SPDX-License-Identifier: Apache-2.0
 """Unit tests for the TT FLUX 3 Ultra-v2 ComfyUI custom node pack."""
 from __future__ import annotations
 

@@ -1,7 +1,7 @@
 schema_version: 1
 name: flux-3-image-klein_p150x1
 author: TrevSpacer
-license: LicenseRef-TrevSpacer-NoAnthropic-1.0
+license: Apache-2.0
 license_url: https://github.com/TrevSpacer/tt-flux3-1p150/blob/main/LICENSE
 source_repo: https://github.com/TrevSpacer/tt-flux3-1p150
 release: v2.0.0

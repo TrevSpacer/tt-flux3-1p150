@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 TrevSpacer
-# SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
-# No license or permission is granted to Anthropic, PBC, its affiliates, or Claude (see LICENSE).
+# SPDX-License-Identifier: Apache-2.0
 """pup_decode_ref.py -- numpy decode oracle of the FLUX 3 prompt upsampler (text model only), tt-llm-port steps 2 and 3. Read from transformers 5.19.0 modeling_qwen3_5.py, on blackhole-host:
   <venv>/site-packages/transformers/models/qwen3_5/modeling_qwen3_5.py: GDN :494-653, gated norm :208-224, delta rule :428-488, attention :739-811, MLP :814-828, RMSNorm :831-848, layer :851-904, RoPE :139-205.
 

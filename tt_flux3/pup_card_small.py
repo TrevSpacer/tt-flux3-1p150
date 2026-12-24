@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 TrevSpacer
-# SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
-# No license or permission is granted to Anthropic, PBC, its affiliates, or Claude (see LICENSE).
+# SPDX-License-Identifier: Apache-2.0
 """pup_card_small.py -- the upsampler's first card rung: the small random config, eager, one card, per-token logits against the numpy oracle plus an op gate on the softplus (tt-llm-port step 5). NOT YET RUN ON A CARD: written and gated on numpy only.
 
   python3 -I pup_card_small.py --selftest                  no device, no torch: the same decoder code on the numpy backend, against pup_decode_ref.Decoder

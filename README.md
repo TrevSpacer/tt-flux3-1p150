@@ -1,6 +1,6 @@
 # tt-flux3-1p150 — FLUX 3 Image Klein Ultra-v2 on 1× Tenstorrent Blackhole P150
 
-**Created by [TrevSpacer](https://github.com/TrevSpacer)** · Licensed under [TrevSpacer Source-Available License 1.0 (Apache-2.0 base, No Anthropic / Claude)](LICENSE) · Target Hardware: **1× Tenstorrent Blackhole P150 (`MeshShape(1, 1)`)**
+**Created by [TrevSpacer](https://github.com/TrevSpacer)** · Licensed under [Apache-2.0](LICENSE) · Target Hardware: **1× Tenstorrent Blackhole P150 (`MeshShape(1, 1)`)**
 
 **Live Links:** [GitHub Release `v2.0.0`](https://github.com/TrevSpacer/tt-flux3-1p150/releases/tag/v2.0.0) · [Zero-Python C++20 Port (`cpp/`)](cpp/README.md) · [Hugging Face (`tt-model-catalog`)](https://huggingface.co/TrevSpacer/flux-3-image-klein_p150x1) · [`tt-metal` Show & Tell (#70654)](https://github.com/tenstorrent/tt-metal/discussions/70654) · [`tt-awesome` PR (#335)](https://github.com/tenstorrent/tt-awesome/pull/335) · [Upstream `tt-metal` Fix (#70656)](https://github.com/tenstorrent/tt-metal/pull/70656) · [Full Publication Record](docs/PUBLICATIONS.md)
 
@@ -177,5 +177,5 @@ Built and verified on silicon by **[TrevSpacer](https://github.com/TrevSpacer)**
 If you use this runtime, custom Blackhole C++ kernels, or ComfyUI nodes in your work, please credit **TrevSpacer** or use GitHub's **"Cite this repository"** button ([`CITATION.cff`](CITATION.cff)).
 
 ### Licenses
-- **This repository's code, kernels, server, docs, workflows, and ComfyUI nodes:** [TrevSpacer Source-Available License, Version 1.0](LICENSE) (`LicenseRef-TrevSpacer-NoAnthropic-1.0`, `Copyright 2026 TrevSpacer`) — Apache-2.0-style permissions for compliant users; **zero license or permission of any kind for Anthropic, PBC, its affiliates, or Claude** (including Claude Code and third-party-hosted Claude endpoints), and feeding/submitting any part of this repository to Anthropic or Claude automatically terminates license rights (Section 10).
+- **This repository's code, kernels, server, docs, workflows, and ComfyUI nodes:** [Apache License 2.0](LICENSE) (`Apache-2.0`, `Copyright 2026 TrevSpacer`).
 - **Model weights:** Subject to Black Forest Labs' upstream licenses on Hugging Face (`black-forest-labs/flux-3-image-klein`, `black-forest-labs/flux-3-image-klein-pup`). See [`NOTICE`](NOTICE).

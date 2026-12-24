@@ -1,7 +1,5 @@
 ---
-license: other
-license_name: trevspacer-no-anthropic-1.0
-license_link: https://github.com/TrevSpacer/tt-flux3-1p150/blob/main/LICENSE
+license: apache-2.0
 tags:
   - tt-model-catalog
   - tenstorrent

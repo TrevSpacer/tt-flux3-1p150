@@ -1,6 +1,5 @@
 # Copyright 2026 TrevSpacer
-# SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
-# No license or permission is granted to Anthropic, PBC, its affiliates, or Claude (see LICENSE).
+# SPDX-License-Identifier: Apache-2.0
 """cardpics_attn.py -- FLUX 3's attention arm (plan h3-f3-attn): which SDPA op runs, on which core grid, with which chunk sizes and which exp mode. Stdlib only at import.
 
 Grammar (shared by picspeed's --sweep and h3_cardpics_f3gate's --attn): `stock`, or `+`-joined tokens, each at most once:

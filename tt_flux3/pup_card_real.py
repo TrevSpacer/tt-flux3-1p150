@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 TrevSpacer
-# SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
-# No license or permission is granted to Anthropic, PBC, its affiliates, or Claude (see LICENSE).
+# SPDX-License-Identifier: Apache-2.0
 """pup_card_real.py -- the upsampler's text decode on real weights, one P150: one decode step, run eager and traced, gated against the fp32 reference on the card's own weights. A rung, not a deployment: nothing here is reached by the live path.
 
   python3 -I pup_card_real.py --selftest                                                                        numpy only: the card's step on the numpy backend, against the reference

@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 TrevSpacer
-# SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
-# No license or permission is granted to Anthropic, PBC, its affiliates, or Claude (see LICENSE).
+# SPDX-License-Identifier: Apache-2.0
 """pup_free.py -- the upsampler free-running on real rounded weights: each next token is the backend's own top token, fed back, until EOS or the stock limit. A reading for the operator's eye, with no pass bar. Nothing here is reached by the live path.
 
   python3 -I pup_free.py --selftest                                                                                     numpy only

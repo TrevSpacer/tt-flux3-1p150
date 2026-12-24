@@ -1,6 +1,5 @@
 # Copyright 2026 TrevSpacer
-# SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
-# No license or permission is granted to Anthropic, PBC, its affiliates, or Claude (see LICENSE).
+# SPDX-License-Identifier: Apache-2.0
 """cardpics_f3cardcap.py -- FLUX 3's prompt-rewrite captions on the caption card, inside its picture session (plan h3-f3-cardcap, .LocalBrain/AgentArtefact/h3-f3-cardcap).
 
 A caption job (spool kind "caption") names up to BATCH keys whose embeds the driver's CPU child wrote to work/<key>.npz (hw2_embed's format). The session that holds FLUX 3's mesh

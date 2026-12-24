@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 TrevSpacer
-# SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
-# No license or permission is granted to Anthropic, PBC, its affiliates, or Claude (see LICENSE).
+# SPDX-License-Identifier: Apache-2.0
 """cardpics_serve.py -- R4 of the FLUX.2 klein 4B card port: ONE batch-resident process that owns blackhole-host card 0 for the length of a batch of pictures.
 
   python3 cardpics_serve.py --selftest                       card-free, torch-free, ssh-free: the lifecycle, the claim, admission, the job schema

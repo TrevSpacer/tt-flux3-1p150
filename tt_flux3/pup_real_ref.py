@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 TrevSpacer
-# SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
-# No license or permission is granted to Anthropic, PBC, its affiliates, or Claude (see LICENSE).
+# SPDX-License-Identifier: Apache-2.0
 """pup_real_ref.py -- the host side of the upsampler's real-weights card rung: stream the checkpoint, cache the card's tensors, and run the fp32 reference on the card's exact weights. Opens no device.
 
   python3 -I pup_real_ref.py --selftest                                       numpy only, no checkpoint

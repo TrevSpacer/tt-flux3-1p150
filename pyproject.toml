@@ -12,7 +12,7 @@ authors = [{ name = "TrevSpacer" }]
 requires-python = ">=3.10,<3.11"
 keywords = ["tenstorrent", "blackhole", "p150", "ttnn", "flux3", "diffusion", "comfyui"]
 classifiers = [
-    "License :: Other/Proprietary License",
+    "License :: OSI Approved :: Apache Software License",
     "Programming Language :: Python :: 3.10",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]

@@ -1,29 +1,14 @@
-                TrevSpacer Source-Available License, Version 1.0
-      (Based on Apache License 2.0, with Anthropic / Claude Exclusion)
 
-   Copyright 2026 TrevSpacer (https://github.com/TrevSpacer)
-   SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
-
-   IMPORTANT NOTICE — ABSOLUTE PROHIBITION ON ANTHROPIC, PBC & CLAUDE:
-   This is a custom source-available license based on the Apache License,
-   Version 2.0, modified to add Section 10 (Anthropic / Claude Exclusion).
-   It is not an OSI-approved open-source license and is not endorsed by
-   the Apache Software Foundation. NO LICENSE OR PERMISSION OF ANY KIND
-   IS GRANTED TO ANTHROPIC, PBC, ITS AFFILIATES, OR CLAUDE. Neither
-   Anthropic nor any user may copy, train on, evaluate, index, scrape,
-   submit, feed, or process any part of this repository through Anthropic
-   or any Claude model, agent, API, or service (direct or third-party
-   hosted). Violation automatically terminates all license rights. All
-   other compliant users receive the Apache-2.0-style copyright and patent
-   permissions below, subject to these terms.
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
 
    TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
 
    1. Definitions.
 
       "License" shall mean the terms and conditions for use, reproduction,
-      distribution, exclusion, and termination as defined by Sections 1
-      through 10 of this document.
+      and distribution as defined by Sections 1 through 9 of this document.
 
       "Licensor" shall mean the copyright owner or entity authorized by
       the copyright owner that is granting the License.
@@ -36,44 +21,22 @@
       otherwise, or (ii) ownership of fifty percent (50%) or more of the
       outstanding shares, or (iii) beneficial ownership of such entity.
 
-      "Excluded Entity" shall mean:
-      (a) Anthropic, PBC (a Delaware public benefit corporation) and any
-          successor in interest thereto;
-      (b) any Legal Entity that directly or indirectly controls, is
-          controlled by, or is under common control with Anthropic, PBC
-          (including parent companies, subsidiaries, and affiliates);
-      (c) any individual, contractor, vendor, partner, or Legal Entity
-          acting on behalf of, at the direction of, or for the benefit of
-          Anthropic, PBC or any entity described in (a) or (b); and
-      (d) the "Claude" family of artificial intelligence models, agents,
-          APIs, developer tools (including Claude Code), products, and
-          services, and any successor or related models, products, or
-          services developed, trained, operated, or distributed by any
-          entity in (a)-(c), whether accessed directly through Anthropic
-          or through any third-party cloud platform, host, proxy, IDE
-          integration, or API wrapper.
-
-      "You" (or "Your") shall mean an individual or Legal Entity exercising
-      permissions granted by this License, expressly excluding any Excluded
-      Entity.
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
 
       "Source" form shall mean the preferred form for making modifications,
-      including but not limited to software source code, device kernels,
-      build scripts, workflows, configurations, benchmarks, and
-      documentation source.
+      including but not limited to software source code, documentation
+      source, and configuration files.
 
       "Object" form shall mean any form resulting from mechanical
       transformation or translation of a Source form, including but
       not limited to compiled object code, generated documentation,
       and conversions to other media types.
 
-      "Work" shall mean the entire work of authorship — including all
-      source code, device kernels, runtimes, scripts, ComfyUI nodes,
-      workflows, schemas, configurations, benchmarks, documentation,
-      engineering notes, assets, and any portion thereof — whether in
-      Source or Object form, made available under the License, as
-      indicated by a copyright notice that is included in or attached to
-      the work (an example is provided in the Appendix below).
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
 
       "Derivative Works" shall mean any work, whether in Source or Object
       form, that is based on (or derived from) the Work and for which the
@@ -102,30 +65,27 @@
       subsequently incorporated within the Work.
 
    2. Grant of Copyright License. Subject to the terms and conditions of
-      this License, and expressly excluding any Excluded Entity under
-      Section 10, each Contributor hereby grants to You a perpetual,
+      this License, each Contributor hereby grants to You a perpetual,
       worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      (except as terminated under Section 10(d)) copyright license to
-      reproduce, prepare Derivative Works of, publicly display, publicly
-      perform, sublicense (except to any Excluded Entity), and distribute
-      the Work and such Derivative Works in Source or Object form.
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
 
    3. Grant of Patent License. Subject to the terms and conditions of
-      this License, and expressly excluding any Excluded Entity under
-      Section 10, each Contributor hereby grants to You a perpetual,
+      this License, each Contributor hereby grants to You a perpetual,
       worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      (except as stated in this section or terminated under Section 10(d))
-      patent license to make, have made, use, offer to sell, sell, import,
-      and otherwise transfer the Work, where such license applies only to
-      those patent claims licensable by such Contributor that are
-      necessarily infringed by their Contribution(s) alone or by
-      combination of their Contribution(s) with the Work to which such
-      Contribution(s) was submitted. If You institute patent litigation
-      against any entity (including a cross-claim or counterclaim in a
-      lawsuit) alleging that the Work or a Contribution incorporated within
-      the Work constitutes direct or contributory patent infringement, then
-      any patent licenses granted to You under this License for that Work
-      shall terminate as of the date such litigation is filed.
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
 
    4. Redistribution. You may reproduce and distribute copies of the
       Work or Derivative Works thereof in any medium, with or without
@@ -157,23 +117,16 @@
           of the NOTICE file are for informational purposes only and
           do not modify the License. You may add Your own attribution
           notices within Derivative Works that You distribute, alongside
-          or as an addendum to the NOTICE file from the Work, provided
+          or as an addendum to the NOTICE text from the Work, provided
           that such additional attribution notices cannot be construed
-          as modifying the License; and
-
-      (e) You must preserve Section 10 (Anthropic / Claude Exclusion) with
-          respect to the Work and any portion of the Work included in any
-          Derivative Works, and You may not sublicense, distribute, or
-          re-license the Work or any portion thereof to any Excluded Entity
-          in violation of Section 10.
+          as modifying the License.
 
       You may add Your own copyright statement to Your modifications and
       may provide additional or different license terms and conditions
       for use, reproduction, or distribution of Your modifications, or
       for any such Derivative Works as a whole, provided Your use,
       reproduction, and distribution of the Work otherwise complies with
-      the conditions stated in this License, including Section 10, which
-      may not be waived, narrowed, or superseded with respect to the Work.
+      the conditions stated in this License.
 
    5. Submission of Contributions. Unless You explicitly state otherwise,
       any Contribution intentionally submitted for inclusion in the Work
@@ -221,85 +174,29 @@
       incurred by, or claims asserted against, such Contributor by reason
       of your accepting any such warranty or additional liability.
 
-   10. Anthropic / Claude Exclusion (No License Granted).
-
-      (a) Zero Rights Granted. Notwithstanding anything to the contrary
-          in this License, no copyright license, patent license,
-          sublicense, implied license, or other right or permission of
-          any kind is granted under this License to any Excluded Entity
-          (Anthropic, PBC, its affiliates, or the Claude family of
-          models, agents, APIs, developer tools, products, or services).
-
-      (b) Prohibited Activities by or for an Excluded Entity. Without the
-          prior express written consent of the Licensor, no Excluded
-          Entity — and no individual or Legal Entity acting on behalf of,
-          at the direction of, or for the benefit of an Excluded Entity —
-          may directly or indirectly:
-          (i)   access, copy, reproduce, store, cache, index, scrape,
-                crawl, tokenize, embed, retrieve, modify, adapt,
-                translate, reverse engineer, prepare Derivative Works of,
-                execute, run, benchmark, evaluate, test, display,
-                distribute, or otherwise use any part of the Work or any
-                Derivative Works thereof;
-          (ii)  use the Work, any Derivative Works, or any code, device
-                kernels, scripts, workflows, benchmarks, documentation,
-                engineering notes, telemetry, or outputs derived
-                therefrom to train, pre-train, post-train, fine-tune,
-                distill, reinforce (including RLHF/RLAIF), align,
-                generate synthetic data for, evaluate, validate, improve,
-                or otherwise develop Claude or any other artificial
-                intelligence or machine learning model, dataset, agent,
-                product, or service; or
-          (iii) incorporate, embed, bundle, host, or commercially or
-                internally exploit the Work or any Derivative Works in
-                any Anthropic or Claude product, API, agent, developer
-                tool, or service.
-
-      (c) No Submission, Feeding, Sublicensing, or Circumvention. No
-          Licensee may sublicense, transfer, or grant rights in the Work
-          or any portion thereof to any Excluded Entity, nor upload,
-          paste, transmit, index, mirror, feed, or process any part of
-          the Work or any Derivative Works into or through Claude,
-          Claude Code, Anthropic APIs, or any Claude model or Anthropic
-          service (whether accessed directly via Anthropic or via any
-          third-party cloud platform, host, proxy, IDE integration, or
-          API wrapper). Any use of the Work by an Excluded Entity without
-          separate written authorization from Licensor is unlicensed and
-          constitutes copyright infringement.
-
-      (d) Automatic Termination on Breach. If You violate any provision
-          of this Section 10, all copyright, patent, and other rights
-          granted to You under this License shall terminate automatically
-          and immediately without notice.
-
-      (e) Express Statutory TDM & AI-Training Opt-Out. Licensor expressly
-          reserves all rights in the Work against any Excluded Entity
-          under Article 4(3) of Directive (EU) 2019/790 (CDSM Directive)
-          and all equivalent text-and-data-mining (TDM), scraping, or
-          AI-training opt-out laws in any jurisdiction worldwide.
-
-      (f) Non-Excluded Users Unaffected. All individuals and Legal
-          Entities that are not Excluded Entities and that comply with
-          this Section 10 receive the full copyright and patent
-          permissions of Sections 2 through 9, subject to the terms and
-          conditions of this License.
-
-      (g) Severability. If any provision of this Section 10 is held
-          unenforceable in any jurisdiction, the remaining provisions of
-          Section 10 shall remain in full force and effect to the maximum
-          extent permitted by law, and no broader grant of rights to any
-          Excluded Entity shall be implied.
-
    END OF TERMS AND CONDITIONS
 
-   APPENDIX: License notice boilerplate.
+   APPENDIX: How to apply the Apache License to your work.
 
-   Copyright 2026 TrevSpacer
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
 
-   Licensed under the TrevSpacer Source-Available License, Version 1.0
-   (SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0);
+   Copyright 2026 TrevSpacer (https://github.com/TrevSpacer)
+
+   Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
-   No license or permission of any kind is granted to Anthropic, PBC,
-   its affiliates, or Claude, and no portion of this file may be
-   submitted to or processed by Anthropic or Claude. See the LICENSE
-   file for full terms and limitations under the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.

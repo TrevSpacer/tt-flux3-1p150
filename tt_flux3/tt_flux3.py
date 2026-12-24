@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 TrevSpacer
-# SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
-# No license or permission is granted to Anthropic, PBC, its affiliates, or Claude (see LICENSE).
+# SPDX-License-Identifier: Apache-2.0
 """tt_flux3.py -- the FLUX 3 Image Klein transformer in ttnn, composed of tt_dit 0.81.1 parts (plan h3-flux3-port P1-P4). tt_dit itself is not edited.
 
 `key_map` is pure (no ttnn, no torch): it says where every one of the 359 checkpoint tensors goes, and a test holds it to the real index. The ttnn classes are built inside

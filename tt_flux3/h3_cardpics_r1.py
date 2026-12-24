@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 TrevSpacer
-# SPDX-License-Identifier: LicenseRef-TrevSpacer-NoAnthropic-1.0
-# No license or permission is granted to Anthropic, PBC, its affiliates, or Claude (see LICENSE).
+# SPDX-License-Identifier: Apache-2.0
 """h3_cardpics_r1.py -- R1 of the FLUX.2 klein 4B card port: upstream tt_dit's Flux2Transformer (ttnn 0.81.1) on ONE P150, gated against R0's oracle tensors.
 
   python3 h3_cardpics_r1.py --selftest                         card-free; the torch / ttnn / oracle sections run only where those import

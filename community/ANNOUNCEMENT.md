@@ -10,7 +10,7 @@
 
 Hi everyone — I built and open-sourced a single-card **Blackhole P150 (`MeshShape(1, 1)`)** runtime for **FLUX 3 Image Klein** so anyone with a single P150 can run T2I, multi-reference I2I (up to 10 refs), and on-card 9B PUP prompt upsampling with zero CPU transformer compute and zero edits to `tt_dit`.
 
-**Repo (Source-Available — Apache-2.0 base, No Anthropic / Claude):** https://github.com/TrevSpacer/tt-flux3-1p150  
+**Repo (Apache-2.0):** https://github.com/TrevSpacer/tt-flux3-1p150  
 **Release:** https://github.com/TrevSpacer/tt-flux3-1p150/releases/tag/v1.0.0  
 **Hugging Face (`tt-model-catalog`):** https://huggingface.co/TrevSpacer/flux-3-image-klein_p150x1  
 **Author:** TrevSpacer
@@ -36,7 +36,7 @@ Feedback, benchmarks on other Blackhole setups, and questions welcome! If folks 
 
 ## 2. Tenstorrent Discord (`https://discord.gg/tenstorrent` — Community Showcase)
 
-Just published **tt-flux3-1p150** (Source-Available — Apache-2.0 base, No Anthropic / Claude) — full 6-model **FLUX 3 Image Klein** running on **1× Blackhole P150** with ~12.4 GiB DRAM still free:
+Just published **tt-flux3-1p150** (Apache-2.0) — full 6-model **FLUX 3 Image Klein** running on **1× Blackhole P150** with ~12.4 GiB DRAM still free:
 - **1024×1024 (16-step `ultra`):** `3.8–4.0 s`
 - **2048×1120 (16-step `ultra`):** `9.3 s` (`~5.4 s` in 10-step `direct10`)
 - **2048×1120 + 3 custom refs:** `14.5 s` · verified up to **3072×2048**
