@@ -262,5 +262,78 @@ class TestTTFlux3ComfyNodes(unittest.TestCase):
             self.assertEqual(len(m_post.call_args[0][1]["ref_b64"]), 4)
 
 
+    def test_auto_switch_local_8199_h3image_to_flux3_and_errors(self):
+        import os
+        import tempfile
+
+        gen_it = f3nodes.TTFlux3Generate.INPUT_TYPES()
+        self.assertEqual(
+            list(gen_it["required"].keys()),
+            ["prompt", "profile", "resolution", "seed", "auto_upsample"],
+        )
+        self.assertEqual(
+            list(gen_it["optional"].keys()),
+            [
+                "ref_image_1", "ref_image_2", "ref_image_3", "ref_image_4",
+                "width", "height", "pup_max_new_tokens", "ref_area", "server_url", "timeout_s",
+            ],
+        )
+        pup_it = f3nodes.TTFlux3UpsamplePrompt.INPUT_TYPES()
+        self.assertEqual(list(pup_it["required"].keys()), ["prompt", "max_new_tokens"])
+
+        calls = []
+
+        def _fake_http(method, url, body=None, timeout_s=30, headers=None):
+            pl = json.loads(body.decode("utf-8")) if body else {}
+            calls.append((method, url, pl, dict(headers or {})))
+            if method == "GET" and url == "http://127.0.0.1:8199/health":
+                return 200, json.dumps({"ok": True, "service": "minimax-h3-image-4p150"}).encode("utf-8"), {}
+            if method == "POST" and url == "http://127.0.0.1:8197/stack":
+                return 200, json.dumps({"ok": True, "switched": True, "active_stack": "flux3", "elapsed_s": 25.0}).encode("utf-8"), {}
+            raise AssertionError(f"Unexpected call: {method} {url}")
+
+        with tempfile.TemporaryDirectory() as td:
+            tok = Path(td) / "owner.token"
+            tok.write_text("flux3-owner-secret-token-12345678\n", encoding="utf-8")
+            os.chmod(tok, 0o600)
+            with (
+                mock.patch.dict(os.environ, {"H3_OWNER_TOKEN_FILE": str(tok)}),
+                mock.patch.object(f3nodes, "_get_current_comfy_prompt_id", return_value="pid-f3-1"),
+            ):
+                f3nodes._ensure_local_flux3_stack("http://127.0.0.1:8199", http_fn=_fake_http)
+
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[1][0], "POST")
+        self.assertEqual(calls[1][1], "http://127.0.0.1:8197/stack")
+        self.assertEqual(calls[1][2], {"stack": "flux3", "caller_prompt_id": "pid-f3-1"})
+        self.assertEqual(calls[1][3].get("X-H3-Owner-Token"), "flux3-owner-secret-token-12345678")
+
+        calls.clear()
+
+        def _http_flux3(method, url, body=None, timeout_s=30, headers=None):
+            calls.append((method, url))
+            return 200, json.dumps({"ok": True, "service": "h3-flux3-tp4-coresident"}).encode("utf-8"), {}
+
+        f3nodes._ensure_local_flux3_stack("http://127.0.0.1:8199", http_fn=_http_flux3)
+        self.assertEqual(len(calls), 1)
+
+        calls.clear()
+        f3nodes._ensure_local_flux3_stack("http://10.255.255.1:8199", http_fn=_fake_http)
+        self.assertEqual(calls, [])
+
+        for code, msg in (
+            (409, "Main ComfyUI busy"),
+            (423, "Stack locked by operator: pin"),
+            (429, "Cooldown active"),
+        ):
+            def _http_err(method, url, body=None, timeout_s=30, headers=None, _c=code, _m=msg):
+                if url.endswith("/health"):
+                    return 200, json.dumps({"ok": True, "service": "minimax-h3-image-4p150"}).encode("utf-8"), {}
+                return _c, json.dumps({"ok": False, "error": _m}).encode("utf-8"), {}
+
+            with self.assertRaisesRegex(RuntimeError, str(code)):
+                f3nodes._ensure_local_flux3_stack("http://127.0.0.1:8199", http_fn=_http_err)
+
+
 if __name__ == "__main__":
     unittest.main()

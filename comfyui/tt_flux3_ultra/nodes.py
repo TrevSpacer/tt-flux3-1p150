@@ -9,9 +9,14 @@ from __future__ import annotations
 
 import base64
 import io
+import ipaddress
 import json
 import os
+from pathlib import Path
+import socket
+import stat
 import urllib.error
+import urllib.parse
 import urllib.request
 
 import numpy as np
@@ -245,7 +250,203 @@ def png_b64_to_comfy_image(png_b64: str) -> torch.Tensor:
     return torch.from_numpy(np.ascontiguousarray(arr)).unsqueeze(0)
 
 
+DEFAULT_STACK_API_URL = os.environ.get("H3_VIDEO_SERVER_URL", "http://127.0.0.1:8197")
+DEFAULT_OWNER_TOKEN_FILE = str(Path.home() / ".config" / "h3-video-api" / "owner.token")
+OWNER_TOKEN_HEADER = "X-H3-Owner-Token"
+MAX_OWNER_TOKEN_BYTES = 256
+STACK_HEALTH_PROBE_TIMEOUT_S = 2.0
+STACK_SWITCH_DEFAULT_TIMEOUT_S = 180
+LOCAL_IMAGE_BACKEND_PORT = 8199
+LOCAL_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+H3_IMAGE_HEALTH_SERVICE = "minimax-h3-image-4p150"
+HTTP_STATUS_OK = 200
+STACK_ERROR_PREVIEW_CHARS = 300
+_STACK_HTTP_FN = None
+
+
+def _std_stack_http_call(
+    method: str,
+    url: str,
+    body: bytes | None = None,
+    timeout_s: float = 30.0,
+    headers: dict[str, str] | None = None,
+) -> tuple[int, bytes, dict[str, str]]:
+    hdrs: dict[str, str] = {}
+    if body is not None:
+        hdrs["Content-Type"] = "application/json"
+    if headers:
+        hdrs.update(headers)
+    req = urllib.request.Request(url, data=body, headers=hdrs, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=float(timeout_s)) as resp:
+            return int(resp.status), resp.read(), {k.lower(): v for k, v in resp.headers.items()}
+    except urllib.error.HTTPError as exc:
+        return int(exc.code), exc.read(), {k.lower(): v for k, v in (exc.headers.items() if exc.headers else ())}
+
+
+def _is_local_8199_url(server_url: str) -> bool:
+    parsed = urllib.parse.urlparse(server_url.strip())
+    if parsed.scheme != "http" or parsed.port != LOCAL_IMAGE_BACKEND_PORT:
+        return False
+    host = (parsed.hostname or "").strip().lower()
+    if not host or host in ("0.0.0.0", "::"):
+        return False
+    if host in LOCAL_LOOPBACK_HOSTS:
+        return True
+    env_hosts: set[str] = set()
+    comfy_listen = (os.environ.get("COMFY_LISTEN") or "").strip().lower()
+    if comfy_listen and comfy_listen not in ("0.0.0.0", "::"):
+        env_hosts.add(comfy_listen)
+    for item in (os.environ.get("H3_STACK_LOCAL_HOSTS") or "").split(","):
+        cleaned = item.strip().lower()
+        if cleaned and cleaned not in ("0.0.0.0", "::"):
+            env_hosts.add(cleaned)
+    if host in env_hosts:
+        return True
+    try:
+        ip_obj = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    if ip_obj.is_unspecified or ip_obj.is_multicast:
+        return False
+    fam = socket.AF_INET6 if isinstance(ip_obj, ipaddress.IPv6Address) else socket.AF_INET
+    s = socket.socket(fam, socket.SOCK_DGRAM)
+    try:
+        s.bind((str(ip_obj), 0))
+        return True
+    except OSError:
+        return False
+    finally:
+        s.close()
+
+
+def _get_current_comfy_prompt_id() -> str | None:
+    try:
+        from comfy_execution.utils import current_prompt_id, get_executing_context  # type: ignore
+
+        pid = current_prompt_id.get()
+        if pid:
+            return str(pid)
+        ctx = get_executing_context()
+        if ctx is not None and getattr(ctx, "prompt_id", None):
+            return str(ctx.prompt_id)
+    except Exception:
+        pass
+    try:
+        import server  # type: ignore
+
+        inst = getattr(server, "PromptServer", None)
+        inst = getattr(inst, "instance", None) if inst is not None else None
+        pid = getattr(inst, "last_prompt_id", None) if inst is not None else None
+        if pid:
+            return str(pid)
+    except Exception:
+        pass
+    return None
+
+
+def _read_owner_token() -> str | None:
+    tok_path = (os.environ.get("H3_OWNER_TOKEN_FILE") or DEFAULT_OWNER_TOKEN_FILE).strip()
+    if not tok_path:
+        return None
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        fd = os.open(tok_path, flags)
+    except OSError:
+        return None
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_size > MAX_OWNER_TOKEN_BYTES:
+            os.close(fd)
+            return None
+        with os.fdopen(fd, "r", encoding="utf-8") as fh:
+            tok = fh.read(MAX_OWNER_TOKEN_BYTES + 1).strip()
+        return tok or None
+    except OSError:
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+        return None
+
+
+def _format_stack_http_error(code: int, raw: bytes, target: str) -> str:
+    txt = raw.decode("utf-8", errors="replace").strip()
+    detail = txt[:STACK_ERROR_PREVIEW_CHARS]
+    try:
+        obj = json.loads(txt)
+        if isinstance(obj, dict):
+            detail = str(obj.get("error") or detail)
+            if obj.get("retry_after_s") is not None and "retry" not in detail.lower():
+                detail = f"{detail} (retry_after_s={obj['retry_after_s']})"
+    except Exception:
+        pass
+    return f"Cannot switch local stack to {target!r} (HTTP {code}): {detail}"
+
+
+def _ensure_local_flux3_stack(
+    server_url: str,
+    *,
+    stack_api_url: str | None = None,
+    switch_timeout_s: int = STACK_SWITCH_DEFAULT_TIMEOUT_S,
+    http_fn=None,
+) -> None:
+    """Auto-switch local :8199 from MiniMax-H3-Image (or down) to FLUX 3 via :8197/stack."""
+    if not _is_local_8199_url(server_url):
+        return
+    parsed = urllib.parse.urlparse(server_url.strip())
+    base_8199 = f"{parsed.scheme}://{parsed.netloc}"
+    call = http_fn if http_fn is not None else (_STACK_HTTP_FN if _STACK_HTTP_FN is not None else _std_stack_http_call)
+    saw_h3image = False
+    try:
+        code, raw, _hdrs = call("GET", f"{base_8199}/health", None, STACK_HEALTH_PROBE_TIMEOUT_S, None)
+        if code == HTTP_STATUS_OK:
+            obj = json.loads(raw.decode("utf-8"))
+            if isinstance(obj, dict) and obj.get("ok") is True:
+                if str(obj.get("service") or "") != H3_IMAGE_HEALTH_SERVICE:
+                    return
+                saw_h3image = True
+    except Exception:
+        pass
+
+    api_base = (stack_api_url or os.environ.get("H3_VIDEO_SERVER_URL") or DEFAULT_STACK_API_URL).strip().rstrip("/")
+    print("[tt-flux3] Switching local stack -> flux3 (~25-60s)...", flush=True)
+    payload: dict = {"stack": "flux3"}
+    headers: dict[str, str] = {}
+    api_parsed = urllib.parse.urlparse(api_base)
+    if api_parsed.scheme == "http" and (api_parsed.hostname or "").strip().lower() in LOCAL_LOOPBACK_HOSTS:
+        tok = _read_owner_token()
+        if tok:
+            headers[OWNER_TOKEN_HEADER] = tok
+            pid = _get_current_comfy_prompt_id()
+            if pid:
+                payload["caller_prompt_id"] = pid
+    try:
+        sc, sraw, _sh = call(
+            "POST",
+            f"{api_base}/stack",
+            json.dumps(payload).encode("utf-8"),
+            int(switch_timeout_s),
+            headers,
+        )
+    except Exception as exc:
+        if saw_h3image:
+            raise RuntimeError(f"Failed to contact stack switch gateway at {api_base}/stack: {exc}") from exc
+        # Standalone FLUX 3 host without :8197 gateway: let normal _post_json surface the :8199 error.
+        return
+    if sc != HTTP_STATUS_OK:
+        raise RuntimeError(_format_stack_http_error(sc, sraw, "flux3"))
+    try:
+        resp = json.loads(sraw.decode("utf-8"))
+    except Exception as exc:
+        raise RuntimeError(f"Invalid JSON from {api_base}/stack: {exc}") from exc
+    if not isinstance(resp, dict) or not resp.get("ok"):
+        raise RuntimeError(_format_stack_http_error(sc, sraw, "flux3"))
+    print(f"[tt-flux3] Stack ready: flux3 ({resp.get('elapsed_s', 0.0)}s)", flush=True)
+
+
 def _post_json(url: str, payload: dict, timeout_s: int) -> dict:
+    _ensure_local_flux3_stack(url, switch_timeout_s=max(STACK_SWITCH_DEFAULT_TIMEOUT_S, int(timeout_s)))
     body = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(
         url,
