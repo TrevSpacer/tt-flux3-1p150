@@ -335,5 +335,24 @@ class TestTTFlux3ComfyNodes(unittest.TestCase):
                 f3nodes._ensure_local_flux3_stack("http://127.0.0.1:8199", http_fn=_http_err)
 
 
+    def test_auto_switch_adds_client_timeout_margin(self):
+        seen_timeouts = []
+
+        def _fake_http(method, url, body=None, timeout_s=30, headers=None):
+            seen_timeouts.append((method, url, float(timeout_s)))
+            if method == "GET" and url.endswith("/health"):
+                return 200, json.dumps({"ok": True, "service": "minimax-h3-image-4p150"}).encode("utf-8"), {}
+            if method == "POST" and url.endswith("/stack"):
+                return 200, json.dumps({"ok": True, "switched": True, "active_stack": "flux3", "elapsed_s": 25.0}).encode("utf-8"), {}
+            raise AssertionError(f"Unexpected call: {method} {url}")
+
+        self.assertGreaterEqual(f3nodes.STACK_SWITCH_CLIENT_MARGIN_S, 15)
+        f3nodes._ensure_local_flux3_stack("http://127.0.0.1:8199", switch_timeout_s=180, http_fn=_fake_http)
+        self.assertEqual(
+            seen_timeouts[-1],
+            ("POST", "http://127.0.0.1:8197/stack", 180.0 + float(f3nodes.STACK_SWITCH_CLIENT_MARGIN_S)),
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

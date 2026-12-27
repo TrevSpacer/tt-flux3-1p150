@@ -256,6 +256,7 @@ OWNER_TOKEN_HEADER = "X-H3-Owner-Token"
 MAX_OWNER_TOKEN_BYTES = 256
 STACK_HEALTH_PROBE_TIMEOUT_S = 2.0
 STACK_SWITCH_DEFAULT_TIMEOUT_S = 180
+STACK_SWITCH_CLIENT_MARGIN_S = 15
 LOCAL_IMAGE_BACKEND_PORT = 8199
 LOCAL_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 H3_IMAGE_HEALTH_SERVICE = "minimax-h3-image-4p150"
@@ -426,7 +427,7 @@ def _ensure_local_flux3_stack(
             "POST",
             f"{api_base}/stack",
             json.dumps(payload).encode("utf-8"),
-            int(switch_timeout_s),
+            int(switch_timeout_s) + STACK_SWITCH_CLIENT_MARGIN_S,
             headers,
         )
     except Exception as exc:
